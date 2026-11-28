@@ -1,7 +1,10 @@
 User-agent: *
-Allow: /refusal-index
-Allow: /refusal-index/token-stats.png
-Allow: /sitemap.xml
-Disallow: /
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /chat
+Disallow: /account
+Disallow: /projects
+Disallow: /login
 
 Sitemap: https://citad3l.io/sitemap.xml

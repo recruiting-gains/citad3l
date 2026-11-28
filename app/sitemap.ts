@@ -1,13 +1,25 @@
 import type { MetadataRoute } from "next";
 
-/** Only the Open Refusal Index is listed. Other site routes are noindex and are not in this sitemap. */
+const SITE = "https://citad3l.io";
+
+/** Public marketing pages plus the Open Refusal Index. Auth and app routes are omitted. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [
-    {
-      url: "https://citad3l.io/refusal-index",
-      lastModified: new Date("2026-11-28"),
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
+  const paths = [
+    "/",
+    "/pricing",
+    "/faq",
+    "/models",
+    "/about",
+    "/contact",
+    "/connect",
+    "/terms",
+    "/privacy",
+    "/refusal-index",
   ];
+  return paths.map((path) => ({
+    url: path === "/" ? SITE : `${SITE}${path}`,
+    lastModified: new Date("2026-11-28"),
+    changeFrequency: "weekly" as const,
+    priority: path === "/" ? 1 : 0.8,
+  }));
 }
