@@ -6,3 +6,5 @@ Disallow: /chat
 Disallow: /account
 Disallow: /projects
 Disallow: /login
+
+Sitemap: https://citad3l.io/sitemap.xml
