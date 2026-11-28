@@ -71,7 +71,7 @@ export function ModelView({ provider, signedIn, model, isAdmin = false, showRefe
     : signedIn || unlocked
       ? howTo
       : tier === "guest"
-        ? "Try 5 messages with no account, or create a free account for 5 every day on Citad3L V1 Fast. No card needed."
+        ? "Try 5 messages with no account, or create a free account for 3 every day on Citad3L V1 Fast. No card needed."
         : `This model stays listed so you can see what it is. Pick ${tier === "max" ? "Max" : "Pro or Max"} on the pricing page to use it.`;
 
   return (
