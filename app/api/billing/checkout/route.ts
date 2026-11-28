@@ -82,6 +82,11 @@ export async function POST(req: Request) {
     subscription_data: { metadata: meta },
     success_url: `${appUrl()}/account/billing?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${appUrl()}/pricing?checkout=canceled`,
+    // Stripe Tax: calculate tax on new subscriptions. Stripe collects tax only where a registration exists on the
+    // account, so this is a no-op until one is added. customer_update saves the address Checkout collects (needed
+    // for tax on an existing Customer).
+    automatic_tax: { enabled: true },
+    customer_update: { address: "auto" },
     ...(discounts ? { discounts } : { allow_promotion_codes: true }),
   });
   return NextResponse.json({ url: session.url });
