@@ -36,7 +36,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   },
   {
     q: "How much does it cost?",
-    a: "Guests get 5 free messages, one time, with no account. A free account gives you 5 messages every day on Citad3L V1 Fast, resetting at midnight Central. Swarm uses 4 replies, so it is on Pro and Max. Pro is $20 a month (25 replies every 5 hours, up to 150 a week) and adds Citad3L Image. Max is $50 a month, at 2.5× those windows, and adds Citad3L Video and per-model settings. Subscribe on the pricing page; plans renew monthly and you can cancel any time from your account.",
+    a: "Guests get 5 free messages, one time, with no account. A free account gives you 3 messages every day on Citad3L V1 Fast, resetting at midnight Central. Swarm uses 4 replies, so it is on Pro and Max. Pro is $20 a month (25 replies every 5 hours, up to 150 a week) and adds Citad3L Image. Max is $50 a month, at 2.5× those windows, and adds Citad3L Video and per-model settings. Subscribe on the pricing page; plans renew monthly and you can cancel any time from your account.",
   },
   {
     q: "Is there a public API?",
@@ -44,7 +44,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   },
   {
     q: "How do usage caps work?",
-    a: "Guests get 5 free messages, one time, with no account. A free account gives you 5 messages every day on Citad3L V1 Fast, resetting at midnight Central. Swarm uses 4 replies, so it is on Pro and Max. Pro is $20 a month: 25 replies every 5 hours, up to 150 a week, plus Image (up to 10 images a day). Max is $50 a month: 62 replies every 5 hours, up to 375 a week, plus Video (up to 2 clips a day) and per-model settings. Each image or video clip also uses 1 reply of your allowance. Failed or stopped replies do not count. Caps do not roll over.",
+    a: "Guests get 5 free messages, one time, with no account. A free account gives you 3 messages every day on Citad3L V1 Fast, resetting at midnight Central. Swarm uses 4 replies, so it is on Pro and Max. Pro is $20 a month: 25 replies every 5 hours, up to 150 a week, plus Image (up to 10 images a day). Max is $50 a month: 62 replies every 5 hours, up to 375 a week, plus Video (up to 2 clips a day) and per-model settings. Each image or video clip also uses 1 reply of your allowance. Failed or stopped replies do not count. Caps do not roll over.",
   },
   {
     q: "How do I sign in?",
@@ -52,7 +52,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   },
   {
     q: "How many messages can I send without an account?",
-    a: "Guests get 5 free messages, one time, with no account and no card. After that, create a free account for 5 messages every day on Citad3L V1 Fast. Failed or stopped replies never count.",
+    a: "Guests get 5 free messages, one time, with no account and no card. After that, create a free account for 3 messages every day on Citad3L V1 Fast. Failed or stopped replies never count.",
   },
   {
     q: "Can I generate images?",
@@ -91,9 +91,9 @@ const FAQ_WITHOUT_MEDIA: Record<string, string> = {
   "What's not allowed?":
     "Two hard lines across the app: no sexual content involving minors, and nothing about bombs or explosives. Adult text chat between adults is allowed. If a message is blocked, we tell you why and you can try different wording. We do not automatically pause or suspend an account just because a message was blocked.",
   "How much does it cost?":
-    "Guests get 5 free messages, one time, with no account. A free account gives you 5 messages every day on Citad3L V1 Fast, resetting at midnight Central. Swarm uses 4 replies, so it is on Pro and Max. Pro is $20 a month (25 replies every 5 hours, up to 150 a week). Max is $50 a month, at 2.5× those windows, and adds per-model settings. Subscribe on the pricing page; plans renew monthly and you can cancel any time from your account.",
+    "Guests get 5 free messages, one time, with no account. A free account gives you 3 messages every day on Citad3L V1 Fast, resetting at midnight Central. Swarm uses 4 replies, so it is on Pro and Max. Pro is $20 a month (25 replies every 5 hours, up to 150 a week). Max is $50 a month, at 2.5× those windows, and adds per-model settings. Subscribe on the pricing page; plans renew monthly and you can cancel any time from your account.",
   "How do usage caps work?":
-    "Guests get 5 free messages, one time, with no account. A free account gives you 5 messages every day on Citad3L V1 Fast, resetting at midnight Central. Swarm uses 4 replies, so it is on Pro and Max. Pro is $20 a month: 25 replies every 5 hours, up to 150 a week. Max is $50 a month: 62 replies every 5 hours, up to 375 a week, plus per-model settings. Failed or stopped replies do not count. Caps do not roll over.",
+    "Guests get 5 free messages, one time, with no account. A free account gives you 3 messages every day on Citad3L V1 Fast, resetting at midnight Central. Swarm uses 4 replies, so it is on Pro and Max. Pro is $20 a month: 25 replies every 5 hours, up to 150 a week. Max is $50 a month: 62 replies every 5 hours, up to 375 a week, plus per-model settings. Failed or stopped replies do not count. Caps do not roll over.",
 };
 
 /** FAQ shown on /faq. Drops image and video generation while that flag is off. The full list stays in FAQ_ITEMS. */

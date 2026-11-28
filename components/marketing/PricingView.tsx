@@ -59,7 +59,7 @@ function pricingFaqs(media: boolean) {
   const shared = [
     { q: "What is Swarm mode?", a: "A chat setting. Citad3L V1 Fast splits a large request into parts, workers handle the parts in parallel, and V1 Fast assembles the answer. It uses 4 replies of allowance." },
     { q: "Do failed or stopped replies count?", a: "Never. Only successful replies use your allowance. If a reply errors out or you stop it, nothing is charged." },
-    { q: "How do limits reset?", a: "Guests get 5 messages, one time, on Citad3L V1 Fast, with no account. A free account gets 5 messages every day on V1 Fast, reset at midnight Central. Paid plans have a rolling 5-hour window and a weekly cap." },
+    { q: "How do limits reset?", a: "Guests get 5 messages, one time, on Citad3L V1 Fast, with no account. A free account gets 3 messages every day on V1 Fast, reset at midnight Central. Paid plans have a rolling 5-hour window and a weekly cap." },
     { q: "Can I change or cancel?", a: "Yes, any time from your account. Cancelling keeps your plan active until the end of the current period." },
   ];
   if (!media) {
@@ -138,8 +138,8 @@ export function PricingView({ plans, signedIn, currentPlan, billingConfigured, b
             Free, Pro and Max. <HeroChips /> {media ? "Free is V1 Fast. Image with Pro, Video with Max." : "Free is V1 Fast. Other models need Pro or Max."}
           </h1>
           <p className="hero-sub">{media
-            ? "Start free, upgrade when you need more, and change or cancel from your account. Guests get 5 messages one time on Citad3L V1 Fast. A free account gets 5 messages every day on V1 Fast. Swarm is on Pro and Max. Pro has 8 chat models and Citad3L Image. Max adds 2.5× the Pro allowance, 12 chat models, per-model settings, and Citad3L Video."
-            : "Start free, upgrade when you need more, and change or cancel from your account. Guests get 5 messages one time on Citad3L V1 Fast. A free account gets 5 messages every day on V1 Fast. Swarm is on Pro and Max. Pro has 8 chat models. Max adds 2.5× the Pro allowance and per-model settings."}</p>
+            ? "Start free, upgrade when you need more, and change or cancel from your account. Guests get 5 messages one time on Citad3L V1 Fast. A free account gets 3 messages every day on V1 Fast. Swarm is on Pro and Max. Pro has 8 chat models and Citad3L Image. Max adds 2.5× the Pro allowance, 12 chat models, per-model settings, and Citad3L Video."
+            : "Start free, upgrade when you need more, and change or cancel from your account. Guests get 5 messages one time on Citad3L V1 Fast. A free account gets 3 messages every day on V1 Fast. Swarm is on Pro and Max. Pro has 8 chat models. Max adds 2.5× the Pro allowance and per-model settings."}</p>
           <div className="hero-ctas">
             <Link href="/chat" className="btn btn-primary btn-lg">Start chatting</Link>
             <a href="#plans" className="btn btn-secondary btn-lg">Compare plans <IChevR /></a>
@@ -214,7 +214,7 @@ export function PricingView({ plans, signedIn, currentPlan, billingConfigured, b
                     {p.id === "trial" ? (
                       <div className="plan-allowance">
                         <span><strong>Guests:</strong> 5 messages, one time.</span>
-                        <span><strong>Free account:</strong> 5 messages every day on Citad3L V1 Fast, reset at midnight Central.</span>
+                        <span><strong>Free account:</strong> 3 messages every day on Citad3L V1 Fast, reset at midnight Central.</span>
                       </div>
                     ) : (
                       <div className="plan-row"><span className="plan-check"><ICheck /></span><span>Allowance</span><span className="plan-row-value">{p.allowance}</span></div>
@@ -263,7 +263,7 @@ export function PricingView({ plans, signedIn, currentPlan, billingConfigured, b
           <div className="pricing-legend">
             <span className="pricing-legend-line"><Dots n={2} /> Dots show relative allowance. Max is 2.5× Pro.</span>
             <p className="pricing-fine">
-              Failed and stopped replies are never charged. Paid allowances refresh every 5 hours, with a weekly cap. Guests get 5 messages one time, no card required. A free account gets 5 messages every day on Citad3L V1 Fast, reset at midnight Central. {media ? "Citad3L Video and per-model settings are included with Max only." : "Per-model settings are included with Max only."}
+              Failed and stopped replies are never charged. Paid allowances refresh every 5 hours, with a weekly cap. Guests get 5 messages one time, no card required. A free account gets 3 messages every day on Citad3L V1 Fast, reset at midnight Central. {media ? "Citad3L Video and per-model settings are included with Max only." : "Per-model settings are included with Max only."}
             </p>
           </div>
         </section>
