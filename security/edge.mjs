@@ -1,17 +1,12 @@
 // Edge guards applied in custom-worker.js (Cloudflare Worker entry), before/after the OpenNext handler.
 // Plain ESM so the Worker bundle and the vitest suite both import it.
 
-/** Auth-only and non-page paths. Public marketing pages stay indexable. Bare /chat is included. */
+/** Only /refusal-index (and its assets) plus robots.txt and sitemap.xml are indexable. All other paths, including public marketing pages, get noindex. */
 export function shouldNoIndex(pathname) {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
-  if (path === "/chat" || path.startsWith("/chat/")) return true;
-  if (path === "/account" || path.startsWith("/account/")) return true;
-  if (path === "/projects" || path.startsWith("/projects/")) return true;
-  if (path === "/login" || path.startsWith("/login/")) return true;
-  if (path === "/admin" || path.startsWith("/admin/")) return true;
-  if (path === "/api" || path.startsWith("/api/")) return true;
-  if (path.startsWith("/media/")) return true;
-  return false;
+  if (path === "/refusal-index" || path.startsWith("/refusal-index/")) return false;
+  if (path === "/robots.txt" || path === "/sitemap.xml") return false;
+  return true;
 }
 
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);

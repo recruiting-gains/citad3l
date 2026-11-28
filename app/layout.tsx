@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     title: "Citad3L",
     statusBarStyle: "black",
   },
-  robots: { index: true, follow: true },
+  robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#000000" };
 

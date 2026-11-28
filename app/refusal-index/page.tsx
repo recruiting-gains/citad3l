@@ -6,6 +6,7 @@ import { HF_DATASET_URL, INDEX_COPY as C } from "@/lib/refusal-index";
 export const metadata: Metadata = {
   title: "Open Refusal Index · Citad3L",
   description: "How often do chat models refuse lawful questions? The v3 scoreboard: 200 prompts, six models, two judges and a human on every disagreement.",
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true } },
 };
 
 const P = { marginTop: 14, lineHeight: 1.6 } as const;
