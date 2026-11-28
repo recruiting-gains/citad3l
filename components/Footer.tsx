@@ -10,6 +10,7 @@ export function footerCols(showReferral: boolean, models: readonly PublicModel[]
     { href: "/projects", label: "Projects" },
     { href: "/pricing", label: "Pricing" },
     { href: "/faq", label: "FAQ" },
+    { href: "/refusal-index", label: "Refusal Index" },
     { href: "/connect", label: "Connect" },
     ...(showReferral ? [{ href: "/account/referrals", label: "Referral program", tag: "Free month of Pro" } satisfies FooterLink] : []),
   ];
