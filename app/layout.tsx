@@ -14,7 +14,7 @@ const SITE_URL = "https://citad3l.io";
 const SITE_TITLE = "Citad3L — Private AI. Fast answers.";
 const SITE_DESCRIPTION = "Private AI with fast answers. No ads, no training on your chats. Try Citad3L V1 Fast free with no signup, or sign in for Private mode.";
 const OG_IMAGE = {
-  url: "/og.jpg",
+  url: "https://citad3l.io/og-lambo-v2.jpg",
   width: 1200,
   height: 630,
   alt: "Black sports car on a coastal highway at sunset. Citad3L.",
