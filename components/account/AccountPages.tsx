@@ -148,10 +148,13 @@ export function BillingView({ usage, billingConfigured, billingOpen = false }: {
   const submitting = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [checkoutOk, setCheckoutOk] = useState(false);
+  const [planChanged, setPlanChanged] = useState(false);
   const isPaid = usage.plan === "pro" || usage.plan === "max";
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("checkout") === "success") setCheckoutOk(true);
+    const checkout = new URLSearchParams(window.location.search).get("checkout");
+    if (checkout === "success") setCheckoutOk(true);
+    if (checkout === "changed") setPlanChanged(true);
   }, []);
 
   const goPortal = async () => {
@@ -187,11 +190,12 @@ export function BillingView({ usage, billingConfigured, billingOpen = false }: {
   return (
     <>
       {checkoutOk && <div className="notice notice-ok" role="status">Your plan is updating. It can take a few seconds to appear here.</div>}
+      {planChanged && <div className="notice notice-ok" role="status">Your plan is updated. The difference is added to your next bill. It can take a few seconds to appear here.</div>}
       {error && <div className="notice notice-danger" role="alert"><strong>Something went wrong.</strong> {error}</div>}
       <section className="account-section account-card">
         <div className="account-card-title">Billing</div>
         <p className="account-card-sub">
-          {isPaid ? "Manage your subscription, invoices, and payment method." : "Upgrade to Pro or Max when you're ready. Change or cancel any time."}
+          {isPaid ? "Manage your subscription, invoices, and payment method. Switching plans starts immediately, and the difference is added to your next bill." : "Upgrade to Pro or Max when you're ready. Change or cancel any time."}
         </p>
         <div className="form-actions" style={{ marginTop: 16 }}>
           {isPaid && (

@@ -60,7 +60,7 @@ function pricingFaqs(media: boolean) {
     { q: "What is Swarm mode?", a: "A chat setting. Citad3L V1 Fast splits a large request into parts, workers handle the parts in parallel, and V1 Fast assembles the answer. It uses 4 replies of allowance." },
     { q: "Do failed or stopped replies count?", a: "Never. Only successful replies use your allowance. If a reply errors out or you stop it, nothing is charged." },
     { q: "How do limits reset?", a: "Guests get 5 messages, one time, on Citad3L V1 Fast, with no account. A free account gets 3 messages every day on V1 Fast, reset at midnight Central. Paid plans have a rolling 5-hour window and a weekly cap." },
-    { q: "Can I change or cancel?", a: "Yes, any time from your account. Cancelling keeps your plan active until the end of the current period." },
+    { q: "Can I change or cancel?", a: "Yes, any time from your account. Cancelling keeps your plan active until the end of the current period. Switching from Pro to Max, or Max to Pro, starts immediately, and the difference is added to your next bill." },
   ];
   if (!media) {
     return [

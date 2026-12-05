@@ -84,22 +84,18 @@ async function startCheckout(req: Request, stripe: Stripe, userId: string, email
     if (subscription.status === "past_due" || subscription.status === "unpaid") {
       return jerr(409, "payment_past_due", "Your last payment didn't go through. Update your payment method in Manage billing before changing plans.");
     }
-    const upgrade = currentPlan === "pro" && plan === "max";
-    try {
-      await stripe.subscriptions.update(subscription.id, {
-        items: [{ id: itemId, price }],
-        proration_behavior: upgrade ? "always_invoice" : "create_prorations",
-        ...(upgrade ? { payment_behavior: "error_if_incomplete" } : {}),
-        cancel_at_period_end: false,
-        metadata: { userId, plan },
-      });
-    } catch (e) {
-      if (upgrade && e && typeof e === "object" && "type" in e && e.type === "StripeCardError") {
-        return jerr(402, "payment_failed", "We couldn't charge your payment method for the upgrade. Update it in Manage billing and try again.");
-      }
-      throw e;
-    }
-    return NextResponse.json({ url: `${appUrl()}/account/billing?checkout=success`, changed: true });
+    // Pro→Max and Max→Pro both take effect immediately. create_prorations adds the
+    // price difference (or credit) to the next invoice instead of charging now.
+    // If that later invoice fails, invoice.payment_failed marks the entitlement
+    // past_due, which blocks new replies and further plan changes until the member
+    // updates their payment method (invoice.paid restores access).
+    await stripe.subscriptions.update(subscription.id, {
+      items: [{ id: itemId, price }],
+      proration_behavior: "create_prorations",
+      cancel_at_period_end: false,
+      metadata: { userId, plan },
+    });
+    return NextResponse.json({ url: `${appUrl()}/account/billing?checkout=changed`, changed: true });
   }
   const { data: openSessions } = await stripe.checkout.sessions.list({
     customer, status: "open", limit: 10, expand: ["data.line_items"],
