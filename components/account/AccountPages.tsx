@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
 import { ThemeSegment } from "@/components/ThemeToggle";
@@ -145,15 +145,18 @@ export function UsageView({ usage }: { usage: UsageSummary }) {
 
 export function BillingView({ usage, billingConfigured, billingOpen = false }: { usage: UsageSummary; billingConfigured: boolean; billingOpen?: boolean }) {
   const [busy, setBusy] = useState<null | "portal" | "pro" | "max">(null);
+  const submitting = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [checkoutOk, setCheckoutOk] = useState(false);
-  const isPaid = usage.plan !== "trial" && usage.status !== "none";
+  const isPaid = usage.plan === "pro" || usage.plan === "max";
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("checkout") === "success") setCheckoutOk(true);
   }, []);
 
   const goPortal = async () => {
+    if (submitting.current) return;
+    submitting.current = true;
     setBusy("portal"); setError(null);
     try {
       const res = await fetch("/api/billing/portal", { method: "POST" });
@@ -162,24 +165,28 @@ export function BillingView({ usage, billingConfigured, billingOpen = false }: {
       const code = typeof j.error === "string" ? j.error : j.error?.code;
       setError(code === "billing_not_configured" ? "Billing isn't configured yet." : code === "billing_coming_soon" ? "Paid plans are coming soon." : (typeof j.error === "object" && j.error?.message) || "Could not open billing portal.");
     } catch { setError("Network error — try again."); }
+    submitting.current = false;
     setBusy(null);
   };
 
   const checkout = async (plan: "pro" | "max") => {
+    if (submitting.current || plan === usage.plan) return;
+    submitting.current = true;
     setBusy(plan); setError(null);
     try {
       const res = await fetch("/api/billing/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan }) });
-      const j = (await res.json().catch(() => ({}))) as { url?: string; error?: { code?: string; message?: string } | string };
+      const j = (await res.json().catch(() => ({}))) as { url?: string; changed?: boolean; error?: { code?: string; message?: string } | string };
       if (res.ok && j.url) { window.location.href = j.url; return; }
       const code = typeof j.error === "string" ? j.error : j.error?.code;
       setError(code === "billing_not_configured" ? "Billing isn't configured yet." : code === "billing_coming_soon" ? "Paid plans are coming soon." : (typeof j.error === "object" && j.error?.message) || "Could not start checkout.");
     } catch { setError("Network error — try again."); }
+    submitting.current = false;
     setBusy(null);
   };
 
   return (
     <>
-      {checkoutOk && <div className="notice notice-ok" role="status"><strong>Payment confirmed.</strong> Your plan is updating — it can take a few seconds to appear here.</div>}
+      {checkoutOk && <div className="notice notice-ok" role="status">Your plan is updating. It can take a few seconds to appear here.</div>}
       {error && <div className="notice notice-danger" role="alert"><strong>Something went wrong.</strong> {error}</div>}
       <section className="account-section account-card">
         <div className="account-card-title">Billing</div>
@@ -187,17 +194,29 @@ export function BillingView({ usage, billingConfigured, billingOpen = false }: {
           {isPaid ? "Manage your subscription, invoices, and payment method." : "Upgrade to Pro or Max when you're ready. Change or cancel any time."}
         </p>
         <div className="form-actions" style={{ marginTop: 16 }}>
-          {isPaid ? (
+          {isPaid && (
             <button type="button" className="btn btn-primary btn-sm" onClick={() => void goPortal()} disabled={!billingConfigured || busy !== null}>
               {busy === "portal" && <span className="spinner" />} {billingConfigured ? "Manage billing" : "Billing portal (not configured yet)"}
             </button>
-          ) : !billingOpen ? (
+          )}
+          {!isPaid && !billingOpen ? (
             <p className="tiny"><strong>Paid plans coming soon.</strong> Free works today. <a href="/pricing#plans">See plans</a> or join early access on the <a href="/pricing">pricing page</a>.</p>
           ) : (
-            <>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => void checkout("pro")} disabled={busy !== null}>{busy === "pro" && <span className="spinner" />} Get Pro</button>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => void checkout("max")} disabled={busy !== null}>{busy === "max" && <span className="spinner" />} Get Max</button>
-            </>
+            (["pro", "max"] as const).map((plan) => {
+              const isCurrent = usage.plan === plan;
+              const label = isCurrent ? "Current plan" : `${isPaid ? "Switch to" : "Get"} ${PLAN_NAMES[plan]}`;
+              return (
+                <button
+                  key={plan}
+                  type="button"
+                  className={`btn ${!isPaid && plan === "pro" ? "btn-primary" : "btn-secondary"} btn-sm`}
+                  onClick={() => void checkout(plan)}
+                  disabled={busy !== null || isCurrent || !billingOpen}
+                >
+                  {busy === plan && <span className="spinner" />} {label}
+                </button>
+              );
+            })
           )}
         </div>
         {billingOpen && !billingConfigured && <p className="tiny" style={{ marginTop: 12 }}>Billing isn&apos;t configured yet, so checkout won&apos;t open.</p>}
