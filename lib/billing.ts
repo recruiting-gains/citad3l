@@ -4,35 +4,12 @@ import { prisma } from "./db";
 import { getStripe, planForPrice } from "./stripe";
 import { referralOnInvoicePaid, referralOnPaymentReversal } from "./referrals";
 import { recordPaymentSource } from "./source-tracking";
+import { OPEN_SUBSCRIPTION_STATUSES } from "./checkout-guard";
+
+export { OPEN_SUBSCRIPTION_STATUSES, pickOpenSubscription, subscriptionItemAndPrice } from "./checkout-guard";
+export type { StripeSubLite } from "./checkout-guard";
 
 type Sub = Stripe.Subscription & { current_period_start?: number; current_period_end?: number };
-
-/** Subscription statuses that already grant (or should keep) a paid plan. */
-export const OPEN_SUBSCRIPTION_STATUSES = new Set(["active", "trialing", "past_due", "unpaid"]);
-
-export type StripeSubLite = {
-  id: string;
-  status: string;
-  items?: { data?: Array<{ id?: string; price?: { id?: string } | string | null }> };
-};
-
-/** Open paid subscriptions, preferring the one already linked on the entitlement. */
-export function pickOpenSubscription(subs: StripeSubLite[], entitlementSubId?: string | null): StripeSubLite | null {
-  const open = subs.filter((s) => OPEN_SUBSCRIPTION_STATUSES.has(s.status));
-  if (!open.length) return null;
-  if (entitlementSubId) {
-    const match = open.find((s) => s.id === entitlementSubId);
-    if (match) return match;
-  }
-  return open[0];
-}
-
-export function subscriptionItemAndPrice(sub: StripeSubLite): { itemId: string | null; priceId: string | null } {
-  const item = sub.items?.data?.[0];
-  const price = item?.price;
-  const priceId = typeof price === "string" ? price : price?.id ?? null;
-  return { itemId: item?.id ?? null, priceId };
-}
 
 function periodOf(sub: Sub) {
   const item = sub.items?.data?.[0] as (Stripe.SubscriptionItem & { current_period_start?: number; current_period_end?: number }) | undefined;
@@ -97,19 +74,46 @@ export async function applyStripeEvent(event: Stripe.Event): Promise<"processed"
   }
 }
 
+async function checkCompletedCheckout(stripe: Stripe, customer: string, completedSessionId: string) {
+  try {
+    for await (const session of stripe.checkout.sessions.list({ customer, status: "open", limit: 100 })) {
+      if (session.id !== completedSessionId && session.mode === "subscription") await stripe.checkout.sessions.expire(session.id).catch(() => {});
+    }
+  } catch {
+    // Best-effort cleanup after the entitlement is saved.
+  }
+  try {
+    let open = 0;
+    for await (const sub of stripe.subscriptions.list({ customer, status: "all", limit: 100 })) {
+      if (OPEN_SUBSCRIPTION_STATUSES.has(sub.status)) open++;
+    }
+    if (open > 1) console.error(`[billing] duplicate_open_subscriptions count=${open}`);
+  } catch {
+    // Best-effort diagnostics.
+  }
+}
+
 async function handle(event: Stripe.Event): Promise<"processed" | "ignored"> {
   switch (event.type) {
     case "checkout.session.completed": {
       const s = event.data.object as Stripe.Checkout.Session;
-      const userId = await findUserId(typeof s.customer === "string" ? s.customer : s.customer?.id ?? null, s.client_reference_id ?? s.metadata?.userId);
+      const customer = typeof s.customer === "string" ? s.customer : s.customer?.id ?? null;
+      const subscription = typeof s.subscription === "string" ? s.subscription : s.subscription?.id ?? null;
+      const userId = await findUserId(customer, s.client_reference_id ?? s.metadata?.userId);
       if (!userId) return "ignored";
       const plan = s.metadata?.plan === "max" ? "max" : "pro";
       await prisma.entitlement.upsert({
         where: { userId },
-        create: { userId, plan, status: "active", stripeCustomerId: s.customer as string, stripeSubscriptionId: (s.subscription as string) ?? null, periodUsed: 0, periodStart: new Date() },
+        create: { userId, plan, status: "active", stripeCustomerId: customer, stripeSubscriptionId: subscription, periodUsed: 0, periodStart: new Date() },
         // A real subscription replaces any referral Pro days (referralProEndsAt is cleared so it can't lapse the paid plan).
-        update: { plan, status: "active", stripeCustomerId: s.customer as string, stripeSubscriptionId: (s.subscription as string) ?? null, cancelAtPeriodEnd: false, ...(s.subscription ? { referralProEndsAt: null } : {}) },
+        update: { plan, status: "active", stripeCustomerId: customer, stripeSubscriptionId: subscription, cancelAtPeriodEnd: false, ...(subscription ? { referralProEndsAt: null } : {}) },
       });
+      try {
+        const stripe = customer && getStripe();
+        if (stripe && customer) await checkCompletedCheckout(stripe, customer, s.id);
+      } catch {
+        // The completed checkout has already been applied.
+      }
       return "processed";
     }
     case "customer.subscription.created":

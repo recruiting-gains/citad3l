@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PlanCard, PlanId } from "@/lib/types";
 import { modelTier, type PublicModel } from "@/lib/models";
 import { Footer } from "@/components/Footer";
@@ -79,7 +79,9 @@ function pricingFaqs(media: boolean) {
 export function PricingView({ plans, signedIn, currentPlan, billingConfigured, billingOpen = false, isAdmin = false, showReferral = false, holiday = false, showHolidayPrices = false, models }: PricingViewProps) {
   const media = models.some((m) => m.modality === "image" || m.modality === "video");
   const faqs = pricingFaqs(media);
+  const isPaid = currentPlan === "pro" || currentPlan === "max";
   const [busy, setBusy] = useState<PlanId | null>(null);
+  const submitting = useRef(false);
   const [notes, setNotes] = useState<Partial<Record<PlanId, string>>>({});
   const [canceled, setCanceled] = useState(false);
 
@@ -95,6 +97,7 @@ export function PricingView({ plans, signedIn, currentPlan, billingConfigured, b
   const note = (id: PlanId, msg: string) => setNotes((n) => ({ ...n, [id]: msg }));
 
   async function choose(plan: PlanCard) {
+    if (submitting.current || currentPlan === plan.id) return;
     if (plan.id === "trial") {
       window.location.href = "/chat";
       return;
@@ -105,6 +108,7 @@ export function PricingView({ plans, signedIn, currentPlan, billingConfigured, b
       return;
     }
     if (!billingConfigured) { note(plan.id, NOT_CONFIGURED); return; }
+    submitting.current = true;
     setBusy(plan.id);
     note(plan.id, "");
     try {
@@ -113,16 +117,16 @@ export function PricingView({ plans, signedIn, currentPlan, billingConfigured, b
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ plan: plan.id }),
       });
-      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: { code?: string; message?: string } };
+      const data = (await res.json().catch(() => ({}))) as { url?: string; changed?: boolean; error?: { code?: string; message?: string } };
       if (res.ok && data.url) { window.location.href = data.url; return; }
       if (res.status === 401) { window.location.href = "/login?next=/pricing"; return; }
-      if (data.error?.code === "billing_coming_soon") { note(plan.id, COMING_SOON); return; }
-      note(plan.id, data.error?.code === "billing_not_configured" ? NOT_CONFIGURED : data.error?.message || "Checkout could not start. Please try again.");
+      const code = data.error?.code;
+      note(plan.id, code === "billing_coming_soon" ? COMING_SOON : code === "billing_not_configured" ? NOT_CONFIGURED : data.error?.message || "Checkout could not start. Please try again.");
     } catch {
       note(plan.id, "Network error. Check your connection and try again.");
-    } finally {
-      setBusy(null);
     }
+    submitting.current = false;
+    setBusy(null);
   }
 
   return (
@@ -170,6 +174,7 @@ export function PricingView({ plans, signedIn, currentPlan, billingConfigured, b
           <div className="pricing-grid">
             {plans.map((p) => {
               const isCurrent = currentPlan === p.id;
+              const cta = isCurrent ? "Current plan" : isPaid && p.id !== "trial" ? `Switch to ${p.name}` : p.id !== "trial" && !billingOpen ? "Coming soon" : p.cta;
               const hl = !!p.highlight;
               return (
                 <article key={p.id} className={`plan-card${hl ? " is-highlight" : ""}`} data-plan={p.id} aria-labelledby={`plan-${p.id}`}>
@@ -192,7 +197,7 @@ export function PricingView({ plans, signedIn, currentPlan, billingConfigured, b
                       aria-busy={busy === p.id}
                     >
                       {busy === p.id && <span className="spinner" />}
-                      {isCurrent ? "Current plan" : p.id !== "trial" && !billingOpen ? "Coming soon" : p.cta}
+                      {cta}
                     </button>
                     {notes[p.id] && <p className="plan-note" role="status">{notes[p.id]}</p>}
                     {billingOpen && (p.id === "pro" || p.id === "max") ? (

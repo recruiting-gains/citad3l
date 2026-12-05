@@ -79,7 +79,10 @@ const h = vi.hoisted(() => {
     },
     invoices: { list: async () => ({ data: state.invoices }) },
     charges: { list: async () => ({ data: state.charges }) },
-    checkout: { sessions: { create: async (params: Record<string, unknown>) => { created.push(params); return { url: "https://checkout.stripe.test/cs" }; } } },
+    checkout: { sessions: {
+      list: async () => ({ data: [] }),
+      create: async (params: Record<string, unknown>) => { created.push(params); return { url: "https://checkout.stripe.test/cs" }; },
+    } },
   };
   return { created, updated, state, stripe };
 });
