@@ -52,6 +52,7 @@ function StatusBadge({ status }: { status: UsageSummary["status"] }) {
 
 export function AccountView({ userLabel, email, usage, billingConfigured, provider }: Props) {
   const [checkoutOk, setCheckoutOk] = useState(false);
+  const [planChanged, setPlanChanged] = useState(false);
   const [busy, setBusy] = useState<null | "portal" | "pro" | "max" | "export" | "delete">(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -59,7 +60,9 @@ export function AccountView({ userLabel, email, usage, billingConfigured, provid
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("checkout") === "success") setCheckoutOk(true);
+    const checkout = params.get("checkout");
+    if (checkout === "success") setCheckoutOk(true);
+    if (checkout === "changed") setPlanChanged(true);
   }, []);
 
   const limit = Math.max(0, usage.limit);
@@ -158,6 +161,11 @@ export function AccountView({ userLabel, email, usage, billingConfigured, provid
             <strong>Payment confirmed.</strong> Your plan is updating — it can take a few seconds to appear here.
           </div>
         )}
+        {planChanged && (
+          <div className="notice notice-ok" role="status">
+            <strong>Your plan is updated.</strong> The difference is added to your next bill. It can take a few seconds to appear here.
+          </div>
+        )}
         {error && (
           <div className="notice notice-danger" role="alert">
             <strong>Something went wrong.</strong> {error}
@@ -206,6 +214,9 @@ export function AccountView({ userLabel, email, usage, billingConfigured, provid
               )}
             </div>
           </div>
+          {usage.plan === "pro" && (
+            <p className="tiny" style={{ marginBottom: 16 }}>Max starts immediately. The difference is added to your next bill.</p>
+          )}
 
           {!billingConfigured && <div className="notice notice-warn" style={{ marginBottom: 16 }}>Test-mode billing not configured yet.</div>}
           {usage.cancelAtPeriodEnd && (

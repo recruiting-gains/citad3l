@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type Stripe from "stripe";
 import { POST } from "@/app/api/billing/checkout/route";
@@ -110,30 +111,51 @@ describe("single-subscription checkout", () => {
     expect(saveCustomer).toHaveBeenCalledWith({ where: { userId: "user_1" }, data: { stripeCustomerId: "cus_2" } });
   });
 
-  it("upgrades the same Pro subscription to Max and invoices immediately", async () => {
+  it("upgrades the same Pro subscription to Max and adds the proration to the next invoice", async () => {
     stripe.subscriptions.list.mockResolvedValue({ data: [subscription()] });
     const res = await checkout("max");
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ url: "https://citad3l.test/account/billing?checkout=success", changed: true });
+    expect(await res.json()).toEqual({ url: "https://citad3l.test/account/billing?checkout=changed", changed: true });
     expect(stripe.subscriptions.update).toHaveBeenCalledExactlyOnceWith("sub_1", {
       items: [{ id: "si_1", price: "price_max" }],
-      proration_behavior: "always_invoice",
-      payment_behavior: "error_if_incomplete",
+      proration_behavior: "create_prorations",
       cancel_at_period_end: false,
       metadata: { userId: "user_1", plan: "max" },
     });
+    expect(stripe.subscriptions.update.mock.calls[0][1]).not.toHaveProperty("payment_behavior");
     expect(sessions.create).not.toHaveBeenCalled();
   });
 
-  it("keeps standard proration for a downgrade and returns 402 for a declined upgrade", async () => {
-    stripe.subscriptions.list.mockResolvedValueOnce({ data: [subscription("max")] }).mockResolvedValueOnce({ data: [subscription()] });
-    expect((await checkout("pro")).status).toBe(200);
-    expect(stripe.subscriptions.update).toHaveBeenLastCalledWith("sub_1", expect.objectContaining({ proration_behavior: "create_prorations" }));
+  it("keeps standard proration for a downgrade and does not charge immediately", async () => {
+    stripe.subscriptions.list.mockResolvedValue({ data: [subscription("max")] });
+    const res = await checkout("pro");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ url: "https://citad3l.test/account/billing?checkout=changed", changed: true });
+    expect(stripe.subscriptions.update).toHaveBeenCalledExactlyOnceWith("sub_1", {
+      items: [{ id: "si_1", price: "price_pro" }],
+      proration_behavior: "create_prorations",
+      cancel_at_period_end: false,
+      metadata: { userId: "user_1", plan: "pro" },
+    });
     expect(stripe.subscriptions.update.mock.calls[0][1]).not.toHaveProperty("payment_behavior");
-
-    stripe.subscriptions.update.mockRejectedValueOnce({ type: "StripeCardError" });
-    await expectError(await checkout("max"), 402, "payment_failed");
     expect(sessions.create).not.toHaveBeenCalled();
+  });
+
+  it("tells members the plan-change difference is added to the next bill, not charged now", async () => {
+    const route = readFileSync(new URL("../app/api/billing/checkout/route.ts", import.meta.url), "utf8");
+    expect(route).toContain('proration_behavior: "create_prorations"');
+    expect(route).not.toContain("always_invoice");
+    expect(route).not.toContain("error_if_incomplete");
+    expect(route).not.toContain('"payment_failed"');
+    expect(route).not.toContain("We couldn't charge your payment method");
+    expect(route).toContain("checkout=changed");
+    const view = readFileSync(new URL("../components/account/AccountView.tsx", import.meta.url), "utf8");
+    const pages = readFileSync(new URL("../components/account/AccountPages.tsx", import.meta.url), "utf8");
+    const pricing = readFileSync(new URL("../components/marketing/PricingView.tsx", import.meta.url), "utf8");
+    for (const src of [view, pages, pricing]) {
+      expect(src).toContain("added to your next bill");
+    }
+    expect(view).toContain("Payment confirmed.");
   });
 
   it("uses the same minute-bucket key for parallel requests and reuses the first open session", async () => {
