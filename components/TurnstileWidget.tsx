@@ -35,41 +35,42 @@ function loadScript(): Promise<void> {
  * Cloudflare Turnstile, shown only when the server reports a site key (GET /api/turnstile-config).
  * Tokens are single-use: call reset() after every submit.
  */
-export function useTurnstile(action: string) {
+export function useTurnstile(action: string, { active = true }: { active?: boolean } = {}) {
   const [siteKey, setSiteKey] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
-  const boxRef = useRef<HTMLDivElement | null>(null);
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const widgetId = useRef<string | null>(null);
   // Load Cloudflare's script only once the widget is near the viewport (keeps it off the home page's first load).
   const [nearView, setNearView] = useState(false);
 
   useEffect(() => {
+    if (!active) return;
     let alive = true;
     fetch("/api/turnstile-config", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { siteKey?: string | null } | null) => { if (alive && d?.siteKey) setSiteKey(d.siteKey); })
       .catch(() => {});
     return () => { alive = false; };
-  }, []);
+  }, [active]);
 
   useEffect(() => {
-    if (!siteKey || !boxRef.current || nearView) return;
+    if (!active || !siteKey || !container || nearView) return;
     if (typeof IntersectionObserver === "undefined") { setNearView(true); return; }
-    const el = boxRef.current;
+    const el = container;
     const io = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting)) { setNearView(true); io.disconnect(); }
     }, { rootMargin: "300px 0px" });
     io.observe(el);
     return () => io.disconnect();
-  }, [siteKey, nearView]);
+  }, [active, siteKey, nearView, container]);
 
   useEffect(() => {
-    if (!siteKey || !nearView || !boxRef.current) return;
+    if (!active || !siteKey || !nearView || !container) return;
     let cancelled = false;
     loadScript()
       .then(() => {
-        if (cancelled || !boxRef.current || !window.turnstile || widgetId.current) return;
-        widgetId.current = window.turnstile.render(boxRef.current, {
+        if (cancelled || !container || !window.turnstile || widgetId.current) return;
+        widgetId.current = window.turnstile.render(container, {
           sitekey: siteKey,
           action,
           theme: "auto",
@@ -83,15 +84,16 @@ export function useTurnstile(action: string) {
       cancelled = true;
       if (widgetId.current && window.turnstile) window.turnstile.remove(widgetId.current);
       widgetId.current = null;
+      setToken(null);
     };
-  }, [siteKey, nearView, action]);
+  }, [active, siteKey, nearView, action, container]);
 
   const reset = useCallback(() => {
     setToken(null);
     if (widgetId.current && window.turnstile) window.turnstile.reset(widgetId.current);
   }, []);
 
-  const enabled = !!siteKey;
-  const box = enabled ? <div ref={boxRef} className="turnstile-box" data-testid="turnstile" /> : null;
+  const enabled = active && !!siteKey;
+  const box = enabled ? <div ref={setContainer} className="turnstile-box" data-testid="turnstile" /> : null;
   return { enabled, token, ready: !enabled || !!token, reset, box };
 }

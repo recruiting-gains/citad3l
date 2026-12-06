@@ -192,6 +192,7 @@ export const LIMITS = {
   chatUserMin: { name: "chat-user-min", limit: RATE_LIMIT_PER_MINUTE, windowMs: MIN },
   chatUserHour: { name: "chat-user-hour", limit: 300, windowMs: HOUR },
   guestIpMin: { name: "guest-ip-min", limit: 10, windowMs: MIN },
+  guestNewSessionIp10m: { name: "guest-new-session-ip-10m", limit: 4, windowMs: 10 * MIN },
   guestIpHour: { name: "guest-ip-hour", limit: 40, windowMs: HOUR },
   guestIdMin: { name: "guest-id-min", limit: 6, windowMs: MIN },
   /** Whole-site guest budget; id is the constant "all". Limit comes from GUEST_GLOBAL_DAILY_CAP. */

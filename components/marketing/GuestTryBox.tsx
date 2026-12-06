@@ -6,6 +6,7 @@ import { Markdown } from "@/components/chat/Markdown";
 import { EmailCodeForm } from "@/components/auth/EmailCodeForm";
 import { loadGuestChat, saveGuestChat, type GuestTurn } from "@/lib/guest-chat-client";
 import { isSlashImageCommand, looksLikeImageRequest } from "@/lib/image-intent";
+import { useTurnstile } from "@/components/TurnstileWidget";
 import { trackFunnelEvent } from "@/lib/events-client";
 
 /**
@@ -33,6 +34,8 @@ export function GuestTryBox({ freeLimit, initialUsed, mediaEnabled = false }: Gu
   const [busy, setBusy] = useState(false);
   const [used, setUsed] = useState(initialUsed);
   const [notice, setNotice] = useState<string | null>(null);
+  const [challengeRequired, setChallengeRequired] = useState(false);
+  const turnstile = useTurnstile("guest-chat", { active: challengeRequired });
   const [capped, setCapped] = useState(initialUsed >= freeLimit);
   const [softSaveDismissed, setSoftSaveDismissed] = useState(false);
   const [softSaveOpen, setSoftSaveOpen] = useState(false);
@@ -67,7 +70,7 @@ export function GuestTryBox({ freeLimit, initialUsed, mediaEnabled = false }: Gu
 
   const send = async (raw: string) => {
     const message = raw.trim();
-    if (!message || busy || capped) return;
+    if (!message || busy || capped || !turnstile.ready) return;
     setNotice(null);
 
     if (mediaEnabled && looksLikeImageRequest(message)) {
@@ -93,7 +96,7 @@ export function GuestTryBox({ freeLimit, initialUsed, mediaEnabled = false }: Gu
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message, model: "citad3l-v1", history }),
+        body: JSON.stringify({ message, model: "citad3l-v1", history, turnstileToken: turnstile.token ?? undefined }),
         signal: ac.signal,
       });
       if (!res.ok || !res.body) {
@@ -102,11 +105,13 @@ export function GuestTryBox({ freeLimit, initialUsed, mediaEnabled = false }: Gu
         if (typeof d?.usage?.used === "number") setUsed(d.usage.used);
         setTurns((ts) => ts.filter((t) => t.id !== aid && t.id !== uid));
         setText(message);
-        if (code === "signup_required") { setCapped(true); setNotice(d?.error?.message ?? null); }
+        if (code === "challenge_required") { setChallengeRequired(true); setNotice(d?.error?.message ?? "Quick check to keep free messages free."); }
+        else if (code === "signup_required") { setCapped(true); setNotice(d?.error?.message ?? null); }
         else if (code === "content_policy") { setTurns((ts) => [...ts, { id: uid, role: "user", content: message, status: "done" }, { id: aid, role: "assistant", content: d?.error?.message ?? "That request isn't allowed.", status: "done" }]); setText(""); }
         else setNotice(d?.error?.message ?? "Something went wrong. Try again in a moment.");
         return;
       }
+      setChallengeRequired(false);
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       let buf = "";
@@ -141,6 +146,7 @@ export function GuestTryBox({ freeLimit, initialUsed, mediaEnabled = false }: Gu
       if (!ac.signal.aborted) patch((t) => ({ ...t, status: "error", content: t.content || "Connection lost. Try again." }));
       else patch((t) => ({ ...t, status: t.content ? "done" : "error" }));
     } finally {
+      turnstile.reset();
       abortRef.current = null;
       setBusy(false);
       if (!capped) inputRef.current?.focus();
@@ -238,6 +244,7 @@ export function GuestTryBox({ freeLimit, initialUsed, mediaEnabled = false }: Gu
         </div>
       )}
 
+      {challengeRequired && !capped && turnstile.box}
       {capped ? (
         <div className="try-save">
           <p className="try-save-kicker">You&apos;ve used your {freeLimit} free messages</p>
@@ -272,7 +279,7 @@ export function GuestTryBox({ freeLimit, initialUsed, mediaEnabled = false }: Gu
           {busy ? (
             <button type="button" className="btn btn-secondary try-send" onClick={() => abortRef.current?.abort()}>Stop</button>
           ) : (
-            <button type="submit" className="btn btn-primary try-send" disabled={!text.trim()}>Send</button>
+            <button type="submit" className="btn btn-primary try-send" disabled={!text.trim() || !turnstile.ready}>Send</button>
           )}
         </form>
       )}

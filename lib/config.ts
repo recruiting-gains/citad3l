@@ -129,8 +129,9 @@ export function guestChatEnabled(): boolean {
   return (process.env.GUEST_CHAT ?? "on").toLowerCase() !== "off" && GUEST_GLOBAL_DAILY_CAP > 0;
 }
 export const GUEST_COOKIE = "citad3l_guest";
-/** Successful guest completions per IP per 24h (cookie is still capped at 5). Slack for shared NATs. */
-export const GUEST_IP_DAILY_CAP = 8;
+/** Daily guest successes plus live reservations per IP; the cookie is still capped at 5. */
+const guestIpDailyCap = Number(process.env.GUEST_IP_DAILY_CAP ?? 8);
+export const GUEST_IP_DAILY_CAP = Number.isInteger(guestIpDailyCap) && guestIpDailyCap >= 1 ? guestIpDailyCap : 8;
 export const MAX_PROJECT_INSTRUCTIONS = 4000;
 export const MAX_SYSTEM_PROMPT = 4000;
 export const DEFAULT_MAX_TOKENS = 4096;

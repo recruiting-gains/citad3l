@@ -42,6 +42,8 @@ import { bannedMessage } from "@/lib/banned";
 import {
   clientIp,
   GuestError,
+  guestNeedsChallenge,
+  hashIp,
   guestUsageSummary,
   readGuestCookieHeader,
   reserveGuest,
@@ -49,7 +51,8 @@ import {
   settleGuest,
   type GuestState,
 } from "@/lib/guest";
-import { guestStore } from "@/lib/guest-store";
+import { turnstileEnabled, verifyTurnstile } from "@/lib/turnstile";
+import { guestQuotaStore } from "@/lib/guest-store";
 import { COMPUTER_CHAT_CODE, computerChatRefusal } from "@/lib/computer/chat-guard";
 import { maybeCreateAutoExports } from "@/lib/exports-r2";
 import { readUtmCookieHeader, utmMetadata } from "@/lib/utm";
@@ -62,6 +65,7 @@ const Body = z.object({
   conversationId: z.string().max(40).optional().nullable(),
   projectId: z.string().max(40).optional().nullable(),
   message: z.string().max(MAX_MESSAGE_CHARS * 2),
+  turnstileToken: z.string().max(2048).optional(),
   model: z.string().max(40).optional().nullable(),
   retryAssistantMessageId: z.string().max(40).optional().nullable(),
   swarm: z.boolean().optional(),
@@ -486,13 +490,31 @@ async function guestChat(req: Request, body: z.infer<typeof Body>, message: stri
     return tooMany("Slow down — too many messages this minute.");
   }
   // Durable per-IP and per-guest-cookie limits (fail closed: guests cost money and have no account).
-  const guestId = readGuestCookieHeader(req.headers.get("cookie"))?.id ?? "";
+  const cookieIn = readGuestCookieHeader(req.headers.get("cookie"));
+  const guestId = cookieIn?.id ?? "";
   const glim = await limitDurable([
     rule({ ...LIMITS.guestIpMin, limit: GUEST_RATE_LIMIT_PER_MINUTE }, ip),
     rule(LIMITS.guestIpHour, ip),
     rule(LIMITS.guestIdMin, guestId),
+    ...(!cookieIn ? [rule(LIMITS.guestNewSessionIp10m, ip)] : []),
   ]);
   if (!glim.ok) return tooMany("Slow down — too many messages right now.", glim.retryAfterSec);
+
+  let store: Awaited<ReturnType<typeof guestQuotaStore>>;
+  try {
+    store = await guestQuotaStore();
+  } catch {
+    return jerr(503, "provider_unavailable", "Free messages are unavailable for a moment. Try again shortly.");
+  }
+  if (!cookieIn && turnstileEnabled()) {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const ipActivity = await store.ipActivityToday(hashIp(ip), today);
+    if (guestNeedsChallenge({ hasValidCookie: !!cookieIn, ipActivity })) {
+      const challenge = await verifyTurnstile(body.turnstileToken, { ip, action: "guest-chat" });
+      if (!challenge.ok) return jerr(403, "challenge_required", "Quick check to keep free messages free.");
+    }
+  }
 
   // Guests run on V1 Fast only. A missing model, or the old Fast slug after the merge, maps to GUEST_MODEL_ID.
   // Every other model is shown in the picker but refused here with an upgrade message.
@@ -545,8 +567,6 @@ async function guestChat(req: Request, body: z.infer<typeof Body>, message: stri
     return jerr(503, "provider_unavailable", (e as Error).message);
   }
 
-  const store = await guestStore();
-  const cookieIn = readGuestCookieHeader(req.headers.get("cookie"));
   let reserved: { state: GuestState; setCookie: boolean };
   try {
     reserved = await reserveGuest(cookieIn, ip, store);

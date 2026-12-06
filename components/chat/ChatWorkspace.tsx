@@ -22,6 +22,7 @@ import { createDictation, createDraftBinding, dictationSupported, giveMicConsent
 import { buildAnswerZip, triggerBlobDownload } from "@/lib/downloads";
 import { buildChatPdf } from "@/lib/pdf-export";
 import { isSlashImageCommand, looksLikeImageRequest } from "@/lib/image-intent";
+import { useTurnstile } from "@/components/TurnstileWidget";
 import { trackFunnelEvent } from "@/lib/events-client";
 
 const MAX_CHARS = 8000;
@@ -129,6 +130,8 @@ export function ChatWorkspace({ initialConversationId = null, initialProjectId =
   const [loadError, setLoadError] = useState<string | null>(null);
   const [streaming, setStreaming] = useState(false);
   const [usage, setUsage] = useState<UsageSummary>(initialUsage);
+  const [challengeRequired, setChallengeRequired] = useState(false);
+  const turnstile = useTurnstile("guest-chat", { active: !signedIn && challengeRequired });
   const [banner, setBanner] = useState<Banner | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [softSaveDismissed, setSoftSaveDismissed] = useState(false);
@@ -596,6 +599,7 @@ export function ChatWorkspace({ initialConversationId = null, initialProjectId =
 
   async function runChat(text: string, retryId?: string, atts: Attachment[] = []) {
     if (abortRef.current) return;
+    if (!signedIn && !turnstile.ready) { setInput(text); return; }
     // Last line of defence: "@computer …" never goes to the chat model (the server refuses it too).
     if (!retryId) {
       const route = routeOutgoing(text, computerEnabled);
@@ -634,6 +638,14 @@ export function ChatWorkspace({ initialConversationId = null, initialProjectId =
       terminal = true;
       const id = liveRef.current;
       if (u) setUsage(u);
+      if (!signedIn && code === "challenge_required") {
+        setChallengeRequired(true);
+        setInput(text);
+        setMessages((ms) => ms.filter((m) => m.id !== id && m.id !== userTmp));
+        setErr(id, null);
+        setBanner({ kind: "warn", title: "Quick check", text: message });
+        return;
+      }
       if (code === "content_policy") {
         // Fail-closed check: the message was not sent. Put the draft back so "try again" is honest.
         const retryable = message.startsWith("We couldn't finish the safety check");
@@ -796,6 +808,7 @@ export function ChatWorkspace({ initialConversationId = null, initialProjectId =
         body.brain = hermesBrain;
       }
       if (!signedIn) {
+        if (turnstile.token) body.turnstileToken = turnstile.token;
         body.history = msgsRef.current
           .filter((m) => m.role === "user" || m.status === "complete")
           .filter((m) => !m.id.startsWith("tmp-a-"))
@@ -836,6 +849,7 @@ export function ChatWorkspace({ initialConversationId = null, initialProjectId =
         fail(code, message);
         return;
       }
+      if (!signedIn) setChallengeRequired(false);
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       let buf = "";
@@ -900,6 +914,7 @@ export function ChatWorkspace({ initialConversationId = null, initialProjectId =
         });
       }
     } finally {
+      if (!signedIn) turnstile.reset();
       abortRef.current = null;
       chatLiveRef.current = null;
       gateRef.current.bump();
@@ -945,7 +960,7 @@ export function ChatWorkspace({ initialConversationId = null, initialProjectId =
     attachments.some((a) => a.kind === "file" && !caps.files) ||
     attachments.some((a) => a.kind === "image" && (!caps.images || swarm))
   );
-  const canSend = !streaming && !limitHit && composerReady && !attachBusy && !attachBlocked && (input.trim().length > 0 || (!videoReady && attachments.length > 0)) && input.length <= MAX_CHARS;
+  const canSend = (signedIn || turnstile.ready) && !streaming && !limitHit && composerReady && !attachBusy && !attachBlocked && (input.trim().length > 0 || (!videoReady && attachments.length > 0)) && input.length <= MAX_CHARS;
   const send = () => {
     if (!canSend) return;
     stopDictation(); // nothing late may refill the draft after it's sent
@@ -1288,6 +1303,7 @@ export function ChatWorkspace({ initialConversationId = null, initialProjectId =
           {attachHint ? <span className="attach-note" role="status">{attachHint}</span> : null}
         </div>
       ) : null}
+      {!signedIn && challengeRequired && turnstile.box}
       <label className="sr-only" htmlFor="citadel-composer">Message Citad3L</label>
       <textarea
         id="citadel-composer"
