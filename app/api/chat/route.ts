@@ -52,7 +52,7 @@ import {
   type GuestState,
 } from "@/lib/guest";
 import { turnstileEnabled, verifyTurnstile } from "@/lib/turnstile";
-import { guestStore } from "@/lib/guest-store";
+import { guestQuotaStore } from "@/lib/guest-store";
 import { COMPUTER_CHAT_CODE, computerChatRefusal } from "@/lib/computer/chat-guard";
 import { maybeCreateAutoExports } from "@/lib/exports-r2";
 import { readUtmCookieHeader, utmMetadata } from "@/lib/utm";
@@ -500,7 +500,12 @@ async function guestChat(req: Request, body: z.infer<typeof Body>, message: stri
   ]);
   if (!glim.ok) return tooMany("Slow down — too many messages right now.", glim.retryAfterSec);
 
-  const store = await guestStore();
+  let store: Awaited<ReturnType<typeof guestQuotaStore>>;
+  try {
+    store = await guestQuotaStore();
+  } catch {
+    return jerr(503, "provider_unavailable", "Free messages are unavailable for a moment. Try again shortly.");
+  }
   if (!cookieIn && turnstileEnabled()) {
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());

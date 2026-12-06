@@ -309,3 +309,28 @@ describe.skipIf(!process.env.GUEST_TEST_DATABASE_URL)("real Postgres guest concu
     expect(rows.reduce((sum, row) => sum + row.dayUsed + row.reserved, 0)).toBe(8);
   });
 });
+
+describe("busy vs limit, and production store", () => {
+  it("4 used + 1 in flight reads as busy (retry), not as all 5 used", async () => {
+    const g = await import("@/lib/guest");
+    g.resetGuestMemory();
+    const store = g.memoryGuestStore();
+    let a = { id: g.newGuestId(), used: 0, reserved: 0 };
+    for (let i = 0; i < 4; i++) a = await g.settleGuest((await g.reserveGuest(a, "7.7.7.7", store)).state, "7.7.7.7", true, store);
+    const inflight = await g.reserveGuest(a, "7.7.7.7", store);
+    await expect(g.reserveGuest(a, "7.7.7.7", store)).rejects.toMatchObject({ code: "busy" });
+    const done = await g.settleGuest(inflight.state, "7.7.7.7", true, store);
+    expect(done.used).toBe(5);
+    await expect(g.reserveGuest(done, "7.7.7.7", store)).rejects.toMatchObject({ code: "limit_reached" });
+  });
+
+  it("the chat route enforces the cap on Postgres only in production (503, no silent per-isolate memory)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const route = readFileSync("app/api/chat/route.ts", "utf8");
+    const g = route.slice(route.indexOf("async function guestChat"));
+    expect(g).toContain("guestQuotaStore()");
+    expect(g).toMatch(/jerr\(503/);
+    const store = readFileSync("lib/guest-store.ts", "utf8");
+    expect(store.slice(store.indexOf("export async function guestQuotaStore"))).toMatch(/isProd\(\)[\s\S]*SELECT 1[\s\S]*prismaGuestStore\(\)/);
+  });
+});

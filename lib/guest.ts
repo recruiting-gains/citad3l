@@ -91,7 +91,7 @@ export function memoryGuestStore(): GuestStore & { rows: Map<string, MemRow> } {
       const row = mem.get(id);
       const used = Math.max(usedFloor, row?.used ?? 0);
       const reserved = row && row.updatedAt >= staleBefore ? row.reserved : 0;
-      if (used + reserved >= freeLimit) return { ok: false, reason: "limit", used };
+      if (used >= freeLimit) return { ok: false, reason: "limit", used };
       if (reserved >= 1) return { ok: false, reason: "busy", used };
       let ipUsed = 0;
       for (const r of mem.values()) {

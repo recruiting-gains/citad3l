@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "./db";
-import { STALE_RESERVATION_MS } from "./config";
+import { STALE_RESERVATION_MS, isProd } from "./config";
 import { memoryGuestStore, type GuestStore } from "./guest";
 
 /** Sort the actual lock keys (including hash collisions), so every transaction uses one order. */
@@ -41,7 +41,8 @@ export function prismaGuestStore(client: PrismaClient = prisma): GuestStore {
         const row = await tx.guestQuota.findUnique({ where: { guestId: id } });
         const used = Math.max(usedFloor, row?.used ?? 0);
         const reserved = row && row.updatedAt >= staleBefore ? row.reserved : 0;
-        if (used + reserved >= freeLimit) return { ok: false, reason: "limit", used } as const;
+        if (used >= freeLimit) return { ok: false, reason: "limit", used } as const;
+        // Settled count first, so a reply still in flight reads as "busy" (retry), never as "used all 5".
         if (reserved >= 1) return { ok: false, reason: "busy", used } as const;
         const rows = await tx.guestQuota.findMany({
           where: { ipHash, dayStart: { gte: dayStart } },
@@ -98,4 +99,14 @@ export async function guestStore(): Promise<GuestStore> {
   } catch {
     return memoryGuestStore();
   }
+}
+
+/**
+ * Store for ENFORCING the free-message cap (chat route). In production the cap must live in Postgres: a per-isolate
+ * memory store can't see other Workers, so a failed probe is an error (the route answers 503), never a silent fallback.
+ */
+export async function guestQuotaStore(): Promise<GuestStore> {
+  if (!isProd()) return guestStore();
+  await prisma.$queryRaw`SELECT 1`;
+  return prismaGuestStore();
 }
