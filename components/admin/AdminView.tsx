@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ComputerPanel } from "./ComputerPanel";
+import { AdminNumbersPanel } from "./AdminNumbersPanel";
 import { IMAGE_PROMPT_PLANS, type ImagePromptPlan } from "@/lib/image-prompt";
 
 type UserRow = {
@@ -90,6 +91,8 @@ export function AdminView() {
         <p className="account-plan-name tnum">${data.spend.usd.toFixed(2)}</p>
         <p className="account-card-sub">{data.spend.replies.toLocaleString()} settled replies. {data.spend.note}</p>
       </section>
+
+      <AdminNumbersPanel />
 
       <ImagePromptCounts totals={data.imagePrompts ?? EMPTY_PROMPTS} />
 
