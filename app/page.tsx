@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams?: Promise<{ 
   const usage = u ? await getUsage(u.id) : null;
   const holiday = holidayActive();
   const showHolidayPrices = holiday && holidayIntroEligible(usage);
-  // Hero option (lib/hero.ts): HERO_VARIANT Worker var, default "current" = unchanged hero. ?hero= previews outside
+  // Hero option (lib/hero.ts): HERO_VARIANT Worker var, default "ask" (glass guest-chat panel); "current" = previous hero. ?hero= previews outside
   // production only (or on a preview deployment with HERO_PREVIEW_PARAM=1). Metadata, canonical and robots never change.
   const sp = (await searchParams) ?? {};
   const hero = resolveHero({ env: process.env.HERO_VARIANT, preview: sp.hero, production: isProd(), allowPreviewInProduction: process.env.HERO_PREVIEW_PARAM === "1" });

@@ -4237,3 +4237,99 @@ section[aria-labelledby="lineup-title"] { scroll-margin-top: calc(var(--nav-h) +
   .hero-v-split .hero-art { aspect-ratio: 16 / 9; max-height: 240px; }
   .hero-v-bold .hero-art { width: 60%; opacity: 0.3; }
 }
+
+/* ---- "ask" hero (CC BOT Option B, default; lib/hero.ts). Glass guest-chat panel + offline pill. Site tokens only,
+   inline CSS/SVG only: no fonts, images or grain files from the mockup. CC BOT ART SLOT: .hero-ask-atmo. ---- */
+.hero.hero-ask { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; text-align: center; padding-block: 80px 72px; }
+.hero-ask-atmo { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+  background:
+    radial-gradient(38% 42% at 30% 62%, color-mix(in srgb, var(--art-violet) 22%, transparent) 0%, transparent 70%),
+    radial-gradient(34% 40% at 72% 44%, color-mix(in srgb, var(--art-cyan) 16%, transparent) 0%, transparent 70%); }
+.hero-ask-atmo::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46%; opacity: 0.5;
+  background-image: linear-gradient(color-mix(in srgb, var(--fg) 5%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--fg) 5%, transparent) 1px, transparent 1px);
+  background-size: 64px 64px; background-position: center bottom;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 60%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, #000 60%, transparent 100%); }
+.hero-ask-atmo .hero-art { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; opacity: 0.6; }
+.hero-ask-title { max-width: none; margin: 0; font-size: clamp(44px, 6.2vw, 96px); font-weight: 500; letter-spacing: -0.035em; line-height: 1.02; text-wrap: balance; }
+.hero-ask-title em { font-style: normal; color: var(--fg-2); }
+
+.try-box.is-glass { position: relative; overflow: visible; width: 880px; max-width: 100%; margin: 56px auto 0; border-radius: var(--r-xl);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface-2) 62%, transparent) 0%, color-mix(in srgb, var(--surface-3) 70%, transparent) 100%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%); backdrop-filter: blur(28px) saturate(150%);
+  border: 1px solid color-mix(in srgb, var(--fg) 9%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--fg) 8%, transparent), 0 32px 96px rgb(0 0 0 / 0.35), 0 0 80px color-mix(in srgb, var(--art-cyan) 7%, transparent); }
+.try-box.is-glass::before { content: ""; position: absolute; inset: -1px; border-radius: calc(var(--r-xl) + 1px); padding: 1px; pointer-events: none;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--art-cyan) 85%, transparent) 0%, color-mix(in srgb, var(--art-cyan) 18%, transparent) 22%, transparent 45%, transparent 70%, color-mix(in srgb, var(--art-violet) 45%, transparent) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.try-box.is-glass::after { content: ""; position: absolute; left: 24px; top: -1px; width: 280px; max-width: 40%; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--art-cyan) 40%, transparent); box-shadow: 0 0 18px 2px color-mix(in srgb, var(--art-cyan) 45%, transparent); }
+.is-glass .try-head { min-height: 56px; padding: 0 24px; border-bottom: 1px solid color-mix(in srgb, var(--fg) 7%, transparent);
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; }
+.is-glass .try-title { font-weight: 500; color: var(--fg-2); gap: 10px; }
+.is-glass .try-title b { color: var(--fg); font-weight: 600; }
+.is-glass .try-dot { width: 7px; height: 7px; box-shadow: 0 0 8px rgb(34 197 94 / 0.7); }
+.is-glass .try-count { display: inline-flex; align-items: center; gap: 10px; color: var(--fg-2); }
+.try-pips { display: inline-flex; gap: 3px; }
+.try-pips i { width: 10px; height: 4px; border-radius: 2px; background: var(--fg-4); opacity: 0.6; }
+.try-pips i.is-left { background: var(--art-cyan); opacity: 0.85; }
+.is-glass .try-log { max-height: 340px; padding: 20px 24px 4px; }
+.try-input.try-input-glass { align-items: flex-start; gap: 14px; min-height: 112px; padding: 28px 24px 16px; border-top: 0; }
+.try-caret { width: 2px; height: 34px; margin-top: 3px; flex: none; background: var(--art-cyan); box-shadow: 0 0 10px color-mix(in srgb, var(--art-cyan) 60%, transparent); }
+.try-input-glass .try-textarea { min-height: 40px; padding: 0; border: 0; border-radius: 0; background: transparent; font-size: 28px; line-height: 40px; letter-spacing: -0.015em; }
+.try-input-glass .try-textarea::placeholder { color: var(--fg-3); }
+.try-input-glass .try-textarea:focus { border: 0; }
+.try-input-glass .try-send { height: 40px; }
+.try-tries { display: flex; flex-direction: column; padding: 0 12px; }
+.try-tries-lbl { display: block; padding: 0 12px 8px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--fg-3); }
+.try-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 0 12px; border: 0; border-top: 1px solid color-mix(in srgb, var(--fg) 6%, transparent);
+  border-radius: var(--r-md); background: transparent; color: var(--fg-2); font: inherit; font-size: 16px; line-height: 1.35; text-align: left; cursor: pointer; }
+.try-tries-lbl + .try-row { border-top-color: transparent; }
+.try-row:hover:not(:disabled) { background: color-mix(in srgb, var(--fg) 4%, transparent); color: var(--fg); }
+.try-row:disabled { opacity: 0.5; cursor: default; }
+.try-row-go { font-size: 18px; color: var(--fg-3); }
+.try-row:hover:not(:disabled) .try-row-go { color: var(--art-cyan); }
+.try-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 8px; padding: 16px 16px 16px 24px; border-top: 1px solid color-mix(in srgb, var(--fg) 7%, transparent); }
+.try-foot-note { font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; color: var(--fg-3); }
+.btn.try-start { min-height: 48px; padding: 0 22px; gap: 10px; border-radius: var(--r-pill); font-size: 16px; font-weight: 600; white-space: nowrap;
+  background: var(--art-cyan); color: var(--art-0); box-shadow: 0 0 0 1px color-mix(in srgb, var(--art-cyan) 55%, transparent), 0 0 24px color-mix(in srgb, var(--art-cyan) 30%, transparent); }
+.btn.try-start:hover { filter: brightness(1.06); }
+.is-glass .try-save, .is-glass .try-soft-save { background: transparent; }
+
+.hero-offline { display: inline-flex; align-items: center; margin-top: 40px; min-height: 52px; padding: 0 6px 0 8px; border-radius: var(--r-pill); text-align: left;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface-2) 50%, transparent) 0%, color-mix(in srgb, var(--surface-3) 55%, transparent) 100%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid color-mix(in srgb, var(--fg) 10%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--fg) 6%, transparent), 0 12px 40px rgb(0 0 0 / 0.2); }
+.hero-offline-mark { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; border-radius: var(--r-pill); color: var(--fg);
+  background: color-mix(in srgb, var(--art-violet) 12%, transparent); border: 1px solid color-mix(in srgb, var(--art-violet) 32%, transparent); }
+.hero-offline p { margin: 0 20px 0 14px; font-size: 16px; line-height: 1.45; color: var(--fg-2); }
+.hero-offline p b { font-weight: 500; color: var(--fg); }
+.hero-offline-price { font-family: var(--font-mono); font-size: 14px; font-weight: 500; letter-spacing: 0.02em; color: var(--fg); white-space: nowrap; }
+.hero-offline a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: var(--r-pill); white-space: nowrap; font-size: 15px; font-weight: 500;
+  color: var(--fg); background: color-mix(in srgb, var(--fg) 6%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 10%, transparent); }
+.hero-offline a:hover { background: color-mix(in srgb, var(--fg) 10%, transparent); }
+.hero-offline-arr { color: var(--art-violet); }
+
+@media (max-width: 600px) {
+  .hero.hero-ask { padding-block: 24px 40px; }
+  .hero-ask-atmo { background:
+    radial-gradient(70% 30% at 20% 58%, color-mix(in srgb, var(--art-violet) 22%, transparent) 0%, transparent 70%),
+    radial-gradient(70% 30% at 85% 36%, color-mix(in srgb, var(--art-cyan) 14%, transparent) 0%, transparent 70%); }
+  .hero-ask-title { font-size: 46px; max-width: 9ch; }
+  .try-box.is-glass { margin-top: 28px; border-radius: var(--r-lg); }
+  .try-box.is-glass::before { border-radius: calc(var(--r-lg) + 1px); }
+  .is-glass .try-head { flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; padding: 14px 16px; font-size: 11px; letter-spacing: 0.06em; }
+  .try-input.try-input-glass { min-height: 80px; padding: 18px 16px 12px; gap: 10px; }
+  .try-caret { height: 26px; margin-top: 1px; }
+  .try-input-glass .try-textarea { font-size: 22px; line-height: 28px; min-height: 28px; }
+  .try-tries { padding: 0 4px; }
+  .try-row { min-height: 56px; padding: 10px 12px; font-size: 15px; border-radius: 0; }
+  .try-row.is-second { display: none; }
+  .try-foot { padding: 12px 16px 16px; margin-top: 4px; }
+  .try-foot-note { display: none; }
+  .btn.try-start { width: 100%; justify-content: center; min-height: 52px; font-size: 17px; }
+  .hero-offline { display: flex; flex-wrap: wrap; align-items: flex-start; width: 100%; margin-top: 24px; padding: 16px; border-radius: var(--r-lg); }
+  .hero-offline-mark { width: 32px; height: 32px; margin-top: 2px; }
+  .hero-offline p { flex: 1; margin: 0 0 0 12px; }
+  .hero-offline a { width: 100%; justify-content: center; min-height: 44px; margin-top: 12px; }
+}
+.try-input-glass .try-send:disabled { background: transparent; color: var(--fg-3); border-color: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 12%, transparent); }

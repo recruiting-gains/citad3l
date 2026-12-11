@@ -13,8 +13,9 @@ import { GuestTryBox } from "@/components/marketing/GuestTryBox";
 import { HolidayBanner } from "@/components/marketing/HolidayBanner";
 import type { HeroCopy } from "@/lib/hero";
 import { HeroArt } from "@/components/marketing/HeroArt";
+import { Rook } from "@/components/Rook";
 
-export interface HomeViewProps { signedIn: boolean; provider: ProviderInfo; isAdmin?: boolean; guestUsed?: number; freeLimit?: number; guestChat?: boolean; showReferral?: boolean; holiday?: boolean; showHolidayPrices?: boolean; models: PublicModel[]; /** Optional hero option from lib/hero.ts; null/undefined keeps the current hero. */ hero?: HeroCopy | null }
+export interface HomeViewProps { signedIn: boolean; provider: ProviderInfo; isAdmin?: boolean; guestUsed?: number; freeLimit?: number; guestChat?: boolean; showReferral?: boolean; holiday?: boolean; showHolidayPrices?: boolean; models: PublicModel[]; /** Hero option from lib/hero.ts (app/page.tsx passes the "ask" default); null/undefined renders the previous ("current") hero. */ hero?: HeroCopy | null }
 
 const sv = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 const INodes = () => <svg {...sv}><circle cx="12" cy="5" r="2" /><circle cx="6" cy="18" r="2" /><circle cx="18" cy="18" r="2" /><path d="M12 7v4M12 11l-5 5M12 11l5 5" /></svg>;
@@ -52,9 +53,42 @@ export function HomeView({ signedIn, provider, isAdmin = false, guestUsed = 0, f
       <Link href="/pricing" className="btn btn-secondary btn-lg">See plans <IChevR /></Link>
     </div>
   );
+  // "ask" hero (CC BOT Option B, the default): the glass panel IS the guest chat, so no second try box below it.
+  const askHero = hero?.layout === "panel" ? hero : null;
   return (
     <>
       <main className="page-main">
+        {askHero ? (
+          <section className="hero container hero-ask" data-hero={askHero.id}>
+            {/* CC BOT ART SLOT ("ask"): soft blooms + floor grid in CSS (.hero-ask-atmo). Final art goes in HERO_ART.ask
+                (lib/hero.ts) and renders here behind the panel; no binary files until then. */}
+            <div className="hero-ask-atmo" aria-hidden="true" data-testid="hero-art-slot">
+              {askHero.art ? <HeroArt art={askHero.art} layout="panel" /> : null}
+            </div>
+            <h1 className="display hero-title hero-ask-title">
+              {askHero.title}{askHero.titleEm ? <> <em>{askHero.titleEm}</em></> : null}
+            </h1>
+            {showTry ? (
+              <GuestTryBox freeLimit={freeLimit} initialUsed={guestUsed} mediaEnabled={media} variant="glass" />
+            ) : (
+              <div className="hero-ctas">
+                {/* Signed in, or guest chat switched off: no panel; same links, never a sign-in wall. */}
+                <Link href={askHero.ctaHref ?? "/chat"} className="btn btn-primary btn-lg">{signedIn ? "Open chat" : askHero.cta}</Link>
+              </div>
+            )}
+            {provider.mock && <div className="hero-note"><MockBadge provider={provider} /></div>}
+            {askHero.offline ? (
+              <div className="hero-offline">
+                <span className="hero-offline-mark" aria-hidden="true"><Rook size={18} /></span>
+                <p>
+                  {askHero.offline.lead} <b>{askHero.offline.product}</b> {askHero.offline.text}{" "}
+                  <span className="hero-offline-price">{askHero.offline.price}</span>
+                </p>
+                <Link href={askHero.offline.href}>{askHero.offline.cta} <span className="hero-offline-arr" aria-hidden="true">→</span></Link>
+              </div>
+            ) : null}
+          </section>
+        ) : (
         <section className={`hero container${showTry ? " hero-try" : ""}${hero ? ` hero-v hero-v-${hero.layout}` : ""}`} data-hero={hero ? hero.id : undefined}>
           {hero ? (
             <div className="hero-v-grid">
@@ -81,6 +115,7 @@ export function HomeView({ signedIn, provider, isAdmin = false, guestUsed = 0, f
           {provider.mock && <div className="hero-note"><MockBadge provider={provider} /></div>}
           {showTry && <GuestTryBox freeLimit={freeLimit} initialUsed={guestUsed} mediaEnabled={media} />}
         </section>
+        )}
 
         <section className="container" aria-labelledby="lineup-title">
           <div className="section-head">

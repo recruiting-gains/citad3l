@@ -28,9 +28,23 @@ const SUGGESTIONS = [
 let seq = 0;
 const nid = () => `t${Date.now().toString(36)}${(seq++).toString(36)}`;
 
-export interface GuestTryBoxProps { freeLimit: number; initialUsed: number; mediaEnabled?: boolean }
+export interface GuestTryBoxProps {
+  freeLimit: number;
+  initialUsed: number;
+  mediaEnabled?: boolean;
+  /**
+   * "glass" = the "ask" homepage hero (CC BOT Option B): the same working guest chat, restyled as the frosted glass panel
+   * with message pips, a big "Ask anything…" input, "Try one" rows and a "Start as guest" link to the guest chat at /chat
+   * (never /login: no sign-in wall). Default keeps the classic try box below the hero, unchanged.
+   */
+  variant?: "default" | "glass";
+}
 
-export function GuestTryBox({ freeLimit, initialUsed, mediaEnabled = false }: GuestTryBoxProps) {
+/** Guest chat route for "Start as guest". Signed-out /chat is the full guest chat; /login would force sign-in. */
+export const START_AS_GUEST_HREF = "/chat";
+
+export function GuestTryBox({ freeLimit, initialUsed, mediaEnabled = false, variant = "default" }: GuestTryBoxProps) {
+  const glass = variant === "glass";
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -160,103 +174,87 @@ export function GuestTryBox({ freeLimit, initialUsed, mediaEnabled = false }: Gu
   };
 
   const empty = turns.length === 0;
+  const saveTurns = () => saveGuestChat(turns.filter((t) => t.status !== "error"));
 
-  return (
-    <section id="try" className="try-box" aria-label="Try Citad3L free">
-      <div className="try-head">
-        <span className="try-title"><span className="try-dot" aria-hidden="true" /> Citad3L V1 Fast · free, no signup</span>
-        <span className="try-count tnum" aria-live="polite">{capped ? "Free messages used" : `${remaining} of ${freeLimit} free messages left`}</span>
-      </div>
+  const nudgeEl = showLastNudge && (
+    <LastFreeNudge
+      idPrefix="try-last"
+      onDismiss={() => { lastNudge.dismiss(); inputRef.current?.focus({ preventScroll: true }); }}
+      beforeRedirect={saveTurns}
+    />
+  );
 
-      <div className="try-log" ref={logRef} aria-live="polite">
-        {empty ? (
-          <div className="try-empty">
-            <p className="try-empty-text">Private and fast. Pick a prompt or ask anything below.</p>
-            <div className="try-suggest">
-              {SUGGESTIONS.map((s) => (
-                <button key={s} type="button" className="try-chip" disabled={busy || capped} onClick={() => void send(s)}>{s}</button>
-              ))}
-            </div>
-          </div>
-        ) : (
-          turns.map((t) => (
-            <div key={t.id} className={`try-msg is-${t.role}${t.status === "error" ? " is-error" : ""}`}>
-              {t.role === "assistant" ? (
-                t.content ? <Markdown content={t.content} /> : <span className="try-typing" aria-label="Thinking"><span /><span /><span /></span>
-              ) : (
-                <p>{t.content}</p>
-              )}
-            </div>
-          ))
-        )}
-        {showLastNudge && (
-          <LastFreeNudge
-            idPrefix="try-last"
-            onDismiss={() => { lastNudge.dismiss(); inputRef.current?.focus({ preventScroll: true }); }}
-            beforeRedirect={() => saveGuestChat(turns.filter((t) => t.status !== "error"))}
-          />
-        )}
-      </div>
-
-      {mediaEnabled && imageUpgradeOpen && (
-        <div className="upgrade-card" role="region" aria-label="Citad3L Image upgrade">
-          <div className="upgrade-card-top">
-            <div>
-              <p className="upgrade-card-title">Image generation comes with Pro</p>
-              <p className="upgrade-card-sub">Citad3L V1 Fast here is text-only. Upgrade to Pro ($20/month) for Citad3L Image with crisp text, plus Private mode and Swarm.</p>
-            </div>
-            <button type="button" className="upgrade-card-close" aria-label="Dismiss image upgrade card" onClick={() => setImageUpgradeOpen(false)}>×</button>
-          </div>
-          <div className="upgrade-card-actions">
-            <Link href="/pricing#plans" className="btn btn-primary btn-sm" onClick={() => trackFunnelEvent("image_upgrade_clicked", "/")}>See Pro ($20/mo)</Link>
-            <Link href="/login?next=/chat" className="btn btn-secondary btn-sm">Sign in</Link>
-          </div>
-        </div>
+  const turnsEl = turns.map((t) => (
+    <div key={t.id} className={`try-msg is-${t.role}${t.status === "error" ? " is-error" : ""}`}>
+      {t.role === "assistant" ? (
+        t.content ? <Markdown content={t.content} /> : <span className="try-typing" aria-label="Thinking"><span /><span /><span /></span>
+      ) : (
+        <p>{t.content}</p>
       )}
+    </div>
+  ));
 
-      {showSoftSave && (
-        <div className="try-soft-save" role="region" aria-label="Save your chat">
-          <div className="try-soft-save-row">
-            <p className="try-soft-save-text">
-              <strong>Save your chat</strong> and get 3 messages every day on Citad3L V1 Fast with a free account. No card needed.
-            </p>
-            <div className="try-soft-save-actions">
-              {!softSaveOpen && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => {
-                    setSoftSaveOpen(true);
-                    trackFunnelEvent("soft_save_clicked", "/");
-                  }}
-                >
-                  Save my chat
-                </button>
-              )}
-              <button
-                type="button"
-                className="try-soft-save-dismiss"
-                aria-label="Dismiss save prompt"
-                onClick={() => { setSoftSaveOpen(false); setSoftSaveDismissed(true); }}
-              >
-                {softSaveOpen ? "Close" : "Not now"}
-              </button>
-            </div>
-          </div>
-          {softSaveOpen && (
-            <div className="try-soft-save-form">
-              <EmailCodeForm
-                callbackUrl="/chat/saved"
-                sendLabel="Email me a code"
-                idPrefix="try-soft"
-                compact
-                beforeRedirect={() => saveGuestChat(turns.filter((t) => t.status !== "error"))}
-              />
-            </div>
+  const imageCardEl = mediaEnabled && imageUpgradeOpen && (
+    <div className="upgrade-card" role="region" aria-label="Citad3L Image upgrade">
+      <div className="upgrade-card-top">
+        <div>
+          <p className="upgrade-card-title">Image generation comes with Pro</p>
+          <p className="upgrade-card-sub">Citad3L V1 Fast here is text-only. Upgrade to Pro ($20/month) for Citad3L Image with crisp text, plus Private mode and Swarm.</p>
+        </div>
+        <button type="button" className="upgrade-card-close" aria-label="Dismiss image upgrade card" onClick={() => setImageUpgradeOpen(false)}>×</button>
+      </div>
+      <div className="upgrade-card-actions">
+        <Link href="/pricing#plans" className="btn btn-primary btn-sm" onClick={() => trackFunnelEvent("image_upgrade_clicked", "/")}>See Pro ($20/mo)</Link>
+        <Link href="/login?next=/chat" className="btn btn-secondary btn-sm">Sign in</Link>
+      </div>
+    </div>
+  );
+
+  const softSaveEl = showSoftSave && (
+    <div className="try-soft-save" role="region" aria-label="Save your chat">
+      <div className="try-soft-save-row">
+        <p className="try-soft-save-text">
+          <strong>Save your chat</strong> and get 3 messages every day on Citad3L V1 Fast with a free account. No card needed.
+        </p>
+        <div className="try-soft-save-actions">
+          {!softSaveOpen && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                setSoftSaveOpen(true);
+                trackFunnelEvent("soft_save_clicked", "/");
+              }}
+            >
+              Save my chat
+            </button>
           )}
+          <button
+            type="button"
+            className="try-soft-save-dismiss"
+            aria-label="Dismiss save prompt"
+            onClick={() => { setSoftSaveOpen(false); setSoftSaveDismissed(true); }}
+          >
+            {softSaveOpen ? "Close" : "Not now"}
+          </button>
+        </div>
+      </div>
+      {softSaveOpen && (
+        <div className="try-soft-save-form">
+          <EmailCodeForm
+            callbackUrl="/chat/saved"
+            sendLabel="Email me a code"
+            idPrefix="try-soft"
+            compact
+            beforeRedirect={saveTurns}
+          />
         </div>
       )}
+    </div>
+  );
 
+  const bottomEl = (
+    <>
       {challengeRequired && !capped && turnstile.box}
       {capped ? (
         <div className="try-save">
@@ -269,11 +267,12 @@ export function GuestTryBox({ freeLimit, initialUsed, mediaEnabled = false }: Gu
           <p className="try-save-title">Create a free account for 3 messages every day on Citad3L V1 Fast</p>
           <p className="try-save-sub">{notice && !/used your/i.test(notice) ? notice : "Keep this chat and come back tomorrow on Fast or Private. We'll email a 6-digit code. No card needed."}</p>
           <div className="try-save-actions">
-            <EmailCodeForm callbackUrl="/chat/saved" sendLabel="Save my chat" idPrefix="try" compact beforeRedirect={() => saveGuestChat(turns.filter((t) => t.status !== "error"))} />
+            <EmailCodeForm callbackUrl="/chat/saved" sendLabel="Save my chat" idPrefix="try" compact beforeRedirect={saveTurns} />
           </div>
         </div>
       ) : (
-        <form className="try-input" onSubmit={(e) => { e.preventDefault(); void send(text); }}>
+        <form className={`try-input${glass ? " try-input-glass" : ""}`} onSubmit={(e) => { e.preventDefault(); void send(text); }}>
+          {glass && <i className="try-caret" aria-hidden="true" />}
           <label htmlFor="try-text" className="sr-only">Message Citad3L</label>
           <textarea
             id="try-text"
@@ -297,6 +296,82 @@ export function GuestTryBox({ freeLimit, initialUsed, mediaEnabled = false }: Gu
         </form>
       )}
       {notice && !capped && <p className="field-error try-notice" role="alert">{notice}</p>}
+    </>
+  );
+
+  if (glass) {
+    // CC BOT ART SLOT (panel): the glass look is CSS only (.try-box.is-glass in app/globals.css). Final art for the panel
+    // (texture, rim light, emblem) drops in there or via HERO_ART.ask in lib/hero.ts; no binary files here.
+    return (
+      <section id="try" className="try-box is-glass" aria-label="Guest chat">
+        <div className="try-head">
+          <span className="try-title"><span className="try-dot" aria-hidden="true" /> <b>Citad3L V1 Fast</b> · free, no signup</span>
+          <span className="try-count tnum" aria-live="polite">
+            <span className="try-pips" aria-hidden="true">
+              {Array.from({ length: freeLimit }, (_, i) => <i key={i} className={i < remaining ? "is-left" : undefined} />)}
+            </span>
+            {capped ? "Free messages used" : `${remaining} of ${freeLimit} free messages left`}
+          </span>
+        </div>
+
+        {(!empty || nudgeEl) && (
+          <div className="try-log" ref={logRef} aria-live="polite">
+            {turnsEl}
+            {nudgeEl}
+          </div>
+        )}
+
+        {imageCardEl}
+        {softSaveEl}
+        {bottomEl}
+
+        {empty && !capped && (
+          <div className="try-tries">
+            <span className="try-tries-lbl">Try one</span>
+            {SUGGESTIONS.map((s, i) => (
+              <button key={s} type="button" className={`try-row${i === 1 ? " is-second" : ""}`} disabled={busy || capped} onClick={() => void send(s)}>
+                <span>{s}</span><span className="try-row-go" aria-hidden="true">→</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {!capped && (
+          <div className="try-foot">
+            <span className="try-foot-note">Guest chat · Enter to send</span>
+            <Link href={START_AS_GUEST_HREF} className="btn try-start">Start as guest <span aria-hidden="true">→</span></Link>
+          </div>
+        )}
+      </section>
+    );
+  }
+
+  return (
+    <section id="try" className="try-box" aria-label="Try Citad3L free">
+      <div className="try-head">
+        <span className="try-title"><span className="try-dot" aria-hidden="true" /> Citad3L V1 Fast · free, no signup</span>
+        <span className="try-count tnum" aria-live="polite">{capped ? "Free messages used" : `${remaining} of ${freeLimit} free messages left`}</span>
+      </div>
+
+      <div className="try-log" ref={logRef} aria-live="polite">
+        {empty ? (
+          <div className="try-empty">
+            <p className="try-empty-text">Private and fast. Pick a prompt or ask anything below.</p>
+            <div className="try-suggest">
+              {SUGGESTIONS.map((s) => (
+                <button key={s} type="button" className="try-chip" disabled={busy || capped} onClick={() => void send(s)}>{s}</button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          turnsEl
+        )}
+        {nudgeEl}
+      </div>
+
+      {imageCardEl}
+      {softSaveEl}
+      {bottomEl}
     </section>
   );
 }

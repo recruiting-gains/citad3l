@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { LEAK_RE } from "./leak-words";
-import { HERO_ART, HERO_OPTIONS, HERO_VARIANTS, parseHeroVariant, resolveHero, resolveHeroVariant } from "@/lib/hero";
+import { DEFAULT_HERO, HERO_ART, HERO_OPTIONS, HERO_VARIANTS, parseHeroVariant, resolveHero, resolveHeroVariant } from "@/lib/hero";
 import { lastFreeNudgeCopy, nudgePreviewRequested, shouldShowLastFreeNudge } from "@/lib/guest-nudge";
 import { FREE_DAILY_REPLIES, FREE_MESSAGES } from "@/lib/config";
 
@@ -83,23 +83,35 @@ describe("LastFreeNudge is guest-only and never a wall", () => {
 });
 
 describe("hero variant resolver", () => {
-  it("defaults to current (null = existing hero unchanged)", () => {
-    expect(resolveHeroVariant({})).toBe("current");
-    expect(resolveHero({})).toBeNull();
-    expect(resolveHero({ env: "", production: true })).toBeNull();
+  it("defaults to ask (CC BOT Option B); current (null = previous hero) is opt-in", () => {
+    expect(DEFAULT_HERO).toBe("ask");
+    expect(resolveHeroVariant({})).toBe("ask");
+    expect(resolveHero({})?.id).toBe("ask");
+    expect(resolveHero({ production: true })?.layout).toBe("panel");
+    expect(resolveHero({ env: "", production: true })?.id).toBe("ask");
+    expect(resolveHero({ env: null, production: true })?.id).toBe("ask");
     expect(resolveHero({ env: "current", production: true })).toBeNull();
   });
 
-  it("unknown values fall back to current", () => {
+  it("unknown values fall back to ask in production and to the default in preview", () => {
     for (const v of ["nope", "DARE!", "../x", "<script>", " ", "constructor", "__proto__"]) {
-      expect(parseHeroVariant(v), v).toBe("current");
-      expect(resolveHero({ env: v, production: true }), v).toBeNull();
-      expect(resolveHero({ preview: v, production: false }), v).toBeNull();
+      expect(parseHeroVariant(v), v).toBe("ask");
+      expect(resolveHero({ env: v, production: true })?.id, v).toBe("ask");
+      expect(resolveHero({ preview: v, production: false })?.id, v).toBe(DEFAULT_HERO);
+      expect(resolveHero({ preview: v, env: "current", production: false })?.id, v).toBe(DEFAULT_HERO);
     }
   });
 
+  it("?hero=current and HERO_VARIANT=current still render the previous hero", () => {
+    expect(resolveHero({ preview: "current", production: false })).toBeNull();
+    expect(resolveHero({ preview: "Current", env: "dare", production: false })).toBeNull();
+    expect(resolveHero({ env: "current", production: true })).toBeNull();
+    expect(resolveHero({ preview: "current", production: true, allowPreviewInProduction: true })).toBeNull();
+  });
+
   it("valid ids resolve, case/space-insensitive", () => {
-    expect(HERO_VARIANTS).toEqual(["current", "dare", "aesthetics", "value"]);
+    expect(HERO_VARIANTS).toEqual(["current", "ask", "dare", "aesthetics", "value"]);
+    expect(resolveHero({ env: "ask", production: true })?.id).toBe("ask");
     expect(resolveHero({ env: "dare", production: true })?.id).toBe("dare");
     expect(resolveHero({ env: " Aesthetics ", production: true })?.layout).toBe("centered");
     expect(resolveHero({ env: "value", production: true })?.points).toHaveLength(3);
@@ -108,15 +120,16 @@ describe("hero variant resolver", () => {
   it("?hero= previews outside production; production ignores it unless HERO_PREVIEW_PARAM is on", () => {
     expect(resolveHeroVariant({ preview: "dare", production: false })).toBe("dare");
     expect(resolveHeroVariant({ preview: ["value", "dare"], production: false })).toBe("value");
-    expect(resolveHeroVariant({ preview: "dare", production: true })).toBe("current");
+    expect(resolveHeroVariant({ preview: "dare", production: true })).toBe("ask");
+    expect(resolveHeroVariant({ preview: "current", production: false })).toBe("current");
     expect(resolveHeroVariant({ preview: "dare", env: "value", production: true })).toBe("value");
     expect(resolveHeroVariant({ preview: "dare", production: true, allowPreviewInProduction: true })).toBe("dare");
   });
 
   it("each variant has its own layout and an art slot (null = placeholder until CC BOT art lands)", () => {
     const layouts = new Set(Object.values(HERO_OPTIONS).map((o) => o.layout));
-    expect(layouts.size).toBe(3);
-    for (const id of ["dare", "aesthetics", "value"] as const) expect(HERO_ART).toHaveProperty(id);
+    expect(layouts.size).toBe(4);
+    for (const id of ["ask", "dare", "aesthetics", "value"] as const) expect(HERO_ART).toHaveProperty(id);
     expect(read("components/marketing/HeroArt.tsx")).toContain("CC BOT ART SLOT");
   });
 
@@ -124,6 +137,47 @@ describe("hero variant resolver", () => {
     const page = read("app/page.tsx");
     expect(page).not.toMatch(/generateMetadata|export const metadata|robots:|canonical:|alternates/);
     expect(read("lib/hero.ts")).not.toMatch(/robots:|canonical:|noindex"/i);
+  });
+
+  it("ask = the KEEL line over the panel, the offline line with 128 GB and $299, See plans -> /pricing#plans", () => {
+    const ask = HERO_OPTIONS.ask;
+    expect(`${ask.title} ${ask.titleEm}`).toBe("AI that understands privacy.");
+    const o = ask.offline!;
+    expect(`${o.lead} ${o.product} ${o.text} ${o.price}`).toBe("Want it offline? Warden Pro is a private AI on a 128 GB flash drive. $299 once.");
+    expect(o.cta).toBe("See plans");
+    expect(o.href).toBe("/pricing#plans");
+    expect(ask.cta).toBe("Start as guest");
+    expect(read("components/marketing/HomeView.tsx")).toMatch(/askHero\.offline\.price/);
+  });
+
+  it("Start as guest goes to the guest chat /chat, never /login, with no age check", () => {
+    const tryBox = read("components/marketing/GuestTryBox.tsx");
+    const home = read("components/marketing/HomeView.tsx");
+    expect(HERO_OPTIONS.ask.ctaHref).toBe("/chat");
+    expect(tryBox).toContain('export const START_AS_GUEST_HREF = "/chat";');
+    expect(tryBox).toMatch(/<Link href=\{START_AS_GUEST_HREF\} className="btn try-start">Start as guest /);
+    // The glass (ask) branch of the try box has no /login link and no age gate.
+    const glassBranch = tryBox.slice(tryBox.indexOf("if (glass) {"), tryBox.indexOf("export default GuestTryBox"));
+    const glassOnly = glassBranch.slice(0, glassBranch.indexOf('<section id="try" className="try-box" aria-label="Try Citad3L free">'));
+    expect(glassOnly).toContain("Start as guest");
+    expect(glassOnly).not.toMatch(/\/login/);
+    // The ask hero JSX in HomeView: no /login, no age check.
+    const askJsx = home.slice(home.indexOf("{askHero ? ("), home.indexOf('<section className={`hero container'));
+    expect(askJsx).toContain('variant="glass"');
+    expect(askJsx).not.toMatch(/\/login/);
+    expect(askJsx + glassOnly + read("lib/hero.ts")).not.toMatch(/your age|how old|18\+|date of birth|birthday|age gate/i);
+    expect(read("lib/hero.ts")).not.toMatch(/["'`]\/login/);
+  });
+
+  it("only one GuestTryBox renders with the ask hero (the panel is the chat)", () => {
+    const home = read("components/marketing/HomeView.tsx");
+    const askJsx = home.slice(home.indexOf("{askHero ? ("), home.indexOf('<section className={`hero container'));
+    expect(askJsx.match(/<GuestTryBox\b/g)?.length).toBe(1);
+    // The classic try box lives only in the other branch of the same ternary.
+    expect(home.match(/<GuestTryBox\b/g)?.length).toBe(2);
+    expect(home).toMatch(/const askHero = hero\?\.layout === "panel" \? hero : null;/);
+    expect(home).toMatch(/\{askHero \? \(/);
+    expect(home).toContain("CC BOT ART SLOT");
   });
 
   it("the current hero JSX is still there word for word", () => {
@@ -135,12 +189,17 @@ describe("hero variant resolver", () => {
 });
 
 describe("new copy: no vendor names, no E2EE claim, no fake stats", () => {
-  const heroCopy = Object.values(HERO_OPTIONS).flatMap((o) => [o.kicker, o.title, o.sub, o.cta, ...(o.points ?? [])]).join("\n");
+  const heroCopy = Object.values(HERO_OPTIONS)
+    .flatMap((o) => [o.kicker, o.title, o.titleEm ?? "", o.sub, o.cta, ...(o.points ?? []), ...Object.values(o.offline ?? {})])
+    .join("\n");
+  // Visible strings of the glass panel, straight from the source.
+  const glassCopy = ["Citad3L V1 Fast", "free, no signup", "free messages left", "Try one", "Guest chat · Enter to send", "Start as guest"].join("\n");
   const nudgeCopy = Object.values(lastFreeNudgeCopy()).join("\n");
-  const sources = ["lib/hero.ts", "lib/guest-nudge.ts", "components/chat/LastFreeNudge.tsx", "components/marketing/HeroArt.tsx"].map(read).join("\n");
+  const sources = ["lib/hero.ts", "lib/guest-nudge.ts", "components/chat/LastFreeNudge.tsx", "components/marketing/HeroArt.tsx", "components/marketing/GuestTryBox.tsx", "components/marketing/HomeView.tsx"].map(read).join("\n");
 
   it("no vendor or model-provider names (leak-words list)", () => {
     expect(heroCopy).not.toMatch(LEAK_RE);
+    expect(glassCopy).not.toMatch(LEAK_RE);
     expect(nudgeCopy).not.toMatch(LEAK_RE);
     expect(sources).not.toMatch(LEAK_RE);
   });
@@ -149,6 +208,9 @@ describe("new copy: no vendor names, no E2EE claim, no fake stats", () => {
     const re = /end[- ]to[- ]end|\be2ee?\b|encrypt/i;
     expect(heroCopy).not.toMatch(re);
     expect(nudgeCopy).not.toMatch(re);
+    for (const f of ["components/marketing/GuestTryBox.tsx", "components/marketing/HomeView.tsx", "lib/hero.ts"]) {
+      expect(read(f), f).not.toMatch(/end[- ]to[- ]end|\be2ee?\b/i);
+    }
   });
 
   it("the only privacy-tech wording is the approved Private-mode line", () => {
@@ -156,12 +218,14 @@ describe("new copy: no vendor names, no E2EE claim, no fake stats", () => {
     for (const l of enclave) expect(l).toMatch(/Private mode, which runs in a verified secure enclave/);
   });
 
-  it("numbers in copy are real limits from lib/config.ts only", () => {
+  it("numbers in copy are real limits from lib/config.ts or approved Warden Pro facts (128 GB, $299) only", () => {
     const nums = [...(heroCopy + "\n" + nudgeCopy).matchAll(/\d+/g)].map((m) => Number(m[0]));
-    for (const n of nums) expect([1, FREE_MESSAGES, FREE_DAILY_REPLIES], String(n)).toContain(n);
+    // 3 also appears as the "3" in the Citad3L name.
+    for (const n of nums) expect([1, 3, FREE_MESSAGES, FREE_DAILY_REPLIES, 128, 299], String(n)).toContain(n);
+    expect(heroCopy).not.toMatch(/kickstarter|early bird|\$199|backer/i);
   });
 
   it("no promise that the AI answers everything", () => {
-    expect(heroCopy).not.toMatch(/answers? (anything|everything)|never refuses|no refusals|uncensored|no filters?/i);
+    expect(heroCopy + "\n" + glassCopy).not.toMatch(/answers? (anything|everything)|never refuses|no refusals|uncensored|no filters?/i);
   });
 });
