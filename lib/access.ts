@@ -5,7 +5,7 @@ import { ensureEntitlement, isPaidActive, userIsAdmin } from "./usage";
 /**
  * Public-launch access rules for the member features. Server-side only; the client just mirrors them for labels.
  *  - Free (guests and free accounts): Citad3L V1 Fast only.
- *  - Pro models (including Private, Gemma 4 Uncensored, Uncensored 1.2, GLM 5.3 Flash Uncensored, Image) and Swarm: an active Pro or Max plan.
+ *  - Pro models (including Private, Uncensored Flash, Uncensored 1.2, GLM 5.3 Flash Uncensored, Image) and Swarm: an active Pro or Max plan.
  *  - Video and other Max models: an active Max plan.
  *  - Admins (ADMIN_EMAILS) get everything.
  * Kill switch: PUBLIC_FEATURES="admins" puts paid models and Swarm back to admin-only without a code change.

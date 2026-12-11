@@ -128,12 +128,12 @@ export const MODELS: readonly PublicModel[] = [
   // keys. Free adds two named uncensored models; Pro and Max add the rest. Context is shown at the app's 128K label.
   {
     id: "gemma4-uncensored",
-    name: "Gemma 4 Uncensored",
-    description: "Uncensored everyday chat that reads images.",
+    name: "Uncensored Flash",
+    description: "Fast uncensored chat that reads images. Same model as GLM 5.3 Flash Uncensored.",
     modality: "chat",
     supportsVision: true,
     role: "Uncensored chat",
-    summary: "Uncensored chat for everyday questions, drafts and ideas. It can read images you upload.",
+    summary: "Uncensored chat for everyday questions, drafts and ideas. It can read images you upload. It runs the same model as GLM 5.3 Flash Uncensored.",
     specs: ["Chat", "Image input", "Uncensored"],
     art: "everyday",
     cover: "/models/covers/loops/gemma4-uncensored-poster.webp",
@@ -284,12 +284,12 @@ export const MODELS: readonly PublicModel[] = [
   },
   {
     id: "kimi-k2.7-code",
-    name: "Kimi K2.7 Code",
-    description: "Coding specialist with reasoning and image input.",
+    name: "Kimi K3",
+    description: "Coding and long work, with reasoning and image input.",
     modality: "chat",
     supportsVision: true,
-    role: "Coding specialist",
-    summary: "A coding specialist for writing, fixing and explaining code, with step-by-step reasoning. It can read screenshots and images too.",
+    role: "Coding · long work",
+    summary: "For writing, fixing and explaining code and for long, multi-step work, with step-by-step reasoning. It can read screenshots and images too.",
     specs: ["Chat", "Image input", "Code"],
     art: "robotics",
     cover: "/models/covers/kimi-k2.7-code.webp",
@@ -346,8 +346,8 @@ export function getPublicModel(id: string | null | undefined): PublicModel | und
 /**
  * Which plan a model needs. Guests and free accounts can chat with Citad3L V1 Fast only (citad3l-fast stays guest-tier
  * for Swarm workers). Every other model is on a paid plan and still listed in the picker and on /models with a lock.
- * Private, Gemma 4 Uncensored, Uncensored 1.2, GLM 5.3 Flash Uncensored, Role Play, Inkling 2 Mini, Qwen 3.8 27B and
- * Image need Pro or Max. Qwen 4 Max, Grok 4.7, Kimi K3.1 Pro, Kimi K2.7 Code and Video need Max. Admins (ADMIN_EMAILS)
+ * Private, Uncensored Flash, Uncensored 1.2, GLM 5.3 Flash Uncensored, Role Play, Inkling 2 Mini, Qwen 3.8 27B and
+ * Image need Pro or Max. Qwen 4 Max, Grok 4.7, Kimi K3.1 Pro, Kimi K3 and Video need Max. Admins (ADMIN_EMAILS)
  * have everything. The server enforces this in every route (lib/access.ts); the client only uses it for labels.
  */
 export type ModelTier = "guest" | "signin" | "pro" | "max";
@@ -362,7 +362,7 @@ export const MODEL_TIER: Record<string, ModelTier> = {
   "roleplay-uncensored": "pro",
   "inkling2-mini": "pro",
   "qwen3.8-27b": "pro",
-  // Max (12) adds four (slot 12 = Kimi K2.7 Code, Cruz's pick 2026-11-27).
+  // Max (12) adds four (slot 12 = Kimi K3, Cruz's pick 2026-11-27).
   "qwen4-max": "max",
   "grok-4.7": "max",
   "kimi-k3.1-pro": "max",

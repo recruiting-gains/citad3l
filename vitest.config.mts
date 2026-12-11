@@ -28,6 +28,11 @@ const testEnv = {
       "glm5.3-flash-uncensored": "test-v2-should-not-win",
       "v2-only-probe": "test-v2-only",
     }),
+    MODEL_IDS_V3: JSON.stringify({
+      "v2-only-probe": "test-v3-override",
+      "v3-only-probe": "test-v3-only",
+      "kimi-k2.7-code": "test-v3-kimi-override",
+    }),
 };
 export default defineConfig({
   resolve: { alias: { "@": path.resolve(import.meta.dirname), "server-only": path.resolve(import.meta.dirname, "tests/server-only-shim.ts") } },

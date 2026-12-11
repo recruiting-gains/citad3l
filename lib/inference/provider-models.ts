@@ -13,6 +13,8 @@ import { DEFAULT_MODEL_ID, getPublicModel, isMemberModel, isSelectableModelId } 
  *   MODEL_IDS_V2         JSON of new public slugs: "gemma4-uncensored","uncensored-1.2","glm5.3-flash-uncensored",
  *                        "roleplay-uncensored","inkling2-mini","qwen3.8-27b","qwen4-max","grok-4.7","kimi-k3.1-pro",
  *                        "kimi-k2.7-code". Merged under MODEL_IDS at runtime; MODEL_IDS wins on a key collision.
+ *   MODEL_IDS_V3         Optional JSON of explicit overrides (same slugs). Used when a provider retires an id: the slug
+ *                        stays, the id changes. Wins over both MODEL_IDS_V2 and MODEL_IDS, so it must only hold the keys to change.
  * Unset values fail safe: no key -> mock/unavailable; no model id -> UnknownModel.
  */
 export function providerBaseUrl(): string {
@@ -54,9 +56,12 @@ export function isProviderMediaUrl(url: string): boolean {
   }
 }
 
-/** MODEL_IDS_V2 fills in new slugs; MODEL_IDS wins if the same key is in both, so the existing prod secret is left alone. */
+/**
+ * MODEL_IDS_V2 fills in new slugs; MODEL_IDS wins over V2 if the same key is in both, so the existing prod secret is left
+ * alone; MODEL_IDS_V3 is an explicit override for keys whose provider id was retired and wins over both.
+ */
 export function mergedModelIds(): Record<string, unknown> {
-  return { ...readJson("MODEL_IDS_V2"), ...readJson("MODEL_IDS") };
+  return { ...readJson("MODEL_IDS_V2"), ...readJson("MODEL_IDS"), ...readJson("MODEL_IDS_V3") };
 }
 
 /** Server-only model id for a MODEL_IDS / MODEL_IDS_V2 key. Never send these ids to the client or include them in ProviderInfo. */

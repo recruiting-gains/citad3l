@@ -84,7 +84,15 @@ describe("lineup v2 (2026-11-27)", () => {
   it("MODEL_IDS_V2 fills new slugs and MODEL_IDS wins on a conflict", async () => {
     const { providerModelIdFor } = await import("@/lib/inference/provider-models");
     expect(providerModelIdFor("glm5.3-flash-uncensored")).toBe("test-glm5.3-flash-uncensored");
-    expect(providerModelIdFor("v2-only-probe")).toBe("test-v2-only");
+    expect(providerModelIdFor("citad3l-v1")).toBe("test-v1-model");
+  });
+
+  it("MODEL_IDS_V3 overrides V2 and MODEL_IDS keys, adds new keys, and leaves other keys alone", async () => {
+    const { providerModelIdFor } = await import("@/lib/inference/provider-models");
+    expect(providerModelIdFor("v2-only-probe")).toBe("test-v3-override");
+    expect(providerModelIdFor("v3-only-probe")).toBe("test-v3-only");
+    expect(providerModelIdFor("kimi-k2.7-code")).toBe("test-v3-kimi-override");
+    expect(providerModelIdFor("kimi-k3.1-pro")).toBe("test-max-extra-c");
     expect(providerModelIdFor("citad3l-v1")).toBe("test-v1-model");
   });
 });

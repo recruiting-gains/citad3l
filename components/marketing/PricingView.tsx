@@ -64,12 +64,12 @@ function pricingFaqs(media: boolean) {
   ];
   if (!media) {
     return [
-      { q: "Do the plans include different models?", a: "Yes. Free chat is Citad3L V1 Fast only. Every other model stays listed so you can see what it is; a paid plan is required to use it. Pro includes Private, Gemma 4 Uncensored, Uncensored 1.2, GLM 5.3 Flash Uncensored, Role Play Uncensored, Inkling 2 Mini and Qwen 3.8 27B. Max adds Qwen 4 Max, Grok 4.7, Kimi K3.1 Pro and Kimi K2.7 Code, plus per-model settings. Swarm uses 4 replies, so it is on Pro and Max." },
+      { q: "Do the plans include different models?", a: "Yes. Free chat is Citad3L V1 Fast only. Every other model stays listed so you can see what it is; a paid plan is required to use it. Pro includes Private, Uncensored Flash, Uncensored 1.2, GLM 5.3 Flash Uncensored, Role Play Uncensored, Inkling 2 Mini and Qwen 3.8 27B. Max adds Qwen 4 Max, Grok 4.7, Kimi K3.1 Pro and Kimi K3, plus per-model settings. Swarm uses 4 replies, so it is on Pro and Max." },
       ...shared,
     ];
   }
   return [
-    { q: "Do the plans include different models?", a: "Yes. Free chat is Citad3L V1 Fast only. Every other model stays listed so you can see what it is; a paid plan is required to use it. Pro includes Private, Gemma 4 Uncensored, Uncensored 1.2, GLM 5.3 Flash Uncensored, Role Play Uncensored, Inkling 2 Mini, Qwen 3.8 27B and Citad3L Image. Max adds Qwen 4 Max, Grok 4.7, Kimi K3.1 Pro, Kimi K2.7 Code and Citad3L Video, plus per-model settings. Swarm uses 4 replies, so it is on Pro and Max." },
+    { q: "Do the plans include different models?", a: "Yes. Free chat is Citad3L V1 Fast only. Every other model stays listed so you can see what it is; a paid plan is required to use it. Pro includes Private, Uncensored Flash, Uncensored 1.2, GLM 5.3 Flash Uncensored, Role Play Uncensored, Inkling 2 Mini, Qwen 3.8 27B and Citad3L Image. Max adds Qwen 4 Max, Grok 4.7, Kimi K3.1 Pro, Kimi K3 and Citad3L Video, plus per-model settings. Swarm uses 4 replies, so it is on Pro and Max." },
     { q: "What is Citad3L Video?", a: "Video generation for Max subscribers. Clips run 5 seconds at 720p, with sound. There is a daily clip limit to keep the service fast for everyone." },
     { q: "Are there daily limits on images and video?", a: "Yes. On top of your plan's allowance, images and video clips have a daily limit per account so one heavy user can't slow things down for everyone. Limits reset every day at 6 PM Central." },
     ...shared,
