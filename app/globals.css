@@ -3258,6 +3258,16 @@ section[aria-labelledby="lineup-title"] { scroll-margin-top: calc(var(--nav-h) +
 .try-soft-save-dismiss:hover { color: var(--fg); }
 .try-soft-save-form .email-code { max-width: 420px; }
 
+/* Conversion nudge (feat/conversion-nudge-1130): inline "1 free message left" card inside the guest chat log. */
+.last-free-nudge {
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  align-self: stretch;
+}
+.try-log .last-free-nudge { margin: 4px 0; }
+.chat-soft-save.last-free-nudge, .msg-list .last-free-nudge { margin: 8px 0; }
+.last-free-nudge-note { margin: 0; font-size: 12.5px; color: var(--fg-3); }
+
 .upgrade-card {
   padding: 14px 16px;
   border-top: 1px solid var(--line);
@@ -4171,3 +4181,59 @@ section[aria-labelledby="lineup-title"] { scroll-margin-top: calc(var(--nav-h) +
 .cover-video .cover-video-el { opacity: 0; transition: opacity 0.45s ease; }
 .cover-video .cover-video-el.is-playing { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .cover-video .cover-video-el { display: none !important; } }
+
+/* ---- Homepage hero options (lib/hero.ts; HERO_VARIANT / ?hero=). The default "current" hero uses none of these. ---- */
+.hero.hero-v { text-align: left; }
+.hero-v-grid { display: grid; gap: 40px; align-items: center; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.hero-v-copy { min-width: 0; }
+.hero-v-kicker {
+  margin: 0 0 18px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--fg-3);
+}
+.hero-v .hero-title { margin: 0; max-width: none; letter-spacing: -0.035em; line-height: 1.02; }
+.hero-v .hero-sub { margin-left: 0; margin-right: 0; }
+.hero-v .hero-ctas { justify-content: flex-start; }
+.hero-v .try-box { text-align: left; }
+
+/* A "dare": left-aligned, big type, art sits behind on the right. */
+.hero-v-bold .hero-v-grid { position: relative; grid-template-columns: minmax(0, 1fr); }
+.hero-v-bold .hero-v-copy { position: relative; z-index: 1; }
+.hero-v-bold .hero-title { font-size: clamp(44px, 8vw, 104px); max-width: 12ch; }
+.hero-v-bold .hero-art { position: absolute; z-index: 0; right: 0; top: 50%; transform: translateY(-50%); width: min(42%, 420px); opacity: 0.55; pointer-events: none; }
+
+/* B "aesthetics": centered and calm, art above the title. */
+.hero-v-centered { text-align: center; }
+.hero-v-centered .hero-v-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; justify-items: center; }
+.hero-v-centered .hero-v-copy { display: flex; flex-direction: column; align-items: center; }
+.hero-v-centered .hero-art { order: -1; width: min(220px, 50vw); }
+.hero-v-centered .hero-title { max-width: 16ch; }
+.hero-v-centered .hero-sub { margin-left: auto; margin-right: auto; }
+.hero-v-centered .hero-ctas { justify-content: center; }
+
+/* C "value": split, copy + three points left, art right. */
+.hero-v-points { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 10px; }
+.hero-v-points li { position: relative; padding-left: 22px; color: var(--fg-2); font-size: 15.5px; line-height: 1.45; }
+.hero-v-points li::before { content: ""; position: absolute; left: 2px; top: 0.55em; width: 8px; height: 8px; border-radius: 999px; background: #5ee6d0; box-shadow: 0 0 0 3px rgba(94, 230, 208, 0.15); }
+.hero-v-split .hero-art { aspect-ratio: 4 / 5; }
+
+/* Art slot (components/marketing/HeroArt.tsx). CC BOT final art replaces the placeholder via HERO_ART. */
+.hero-art { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 20px; overflow: hidden; }
+.hero-art-media { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hero-art-ph {
+  position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit;
+  background: radial-gradient(120% 90% at 30% 20%, #242424 0%, #141414 55%, #0b0b0b 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+.hero-art-glow {
+  position: absolute; width: 70%; height: 70%; border-radius: 999px; filter: blur(48px); opacity: 0.35;
+  background: conic-gradient(from 200deg, #5ee6d0, #8d7cff, #5ee6d0);
+}
+.hero-art-rook { position: relative; width: 46%; height: auto; filter: drop-shadow(0 12px 30px rgba(0, 0, 0, 0.55)); }
+.hero-v-bold .hero-art-ph { background: transparent; box-shadow: none; }
+.hero-v-centered .hero-art { border-radius: 999px; }
+
+@media (max-width: 860px) {
+  .hero-v-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .hero-v-split .hero-art { aspect-ratio: 16 / 9; max-height: 240px; }
+  .hero-v-bold .hero-art { width: 60%; opacity: 0.3; }
+}

@@ -11,14 +11,16 @@ import { LineupCard } from "@/components/model/LineupCard";
 import { WaitlistForm } from "@/components/marketing/WaitlistForm";
 import { GuestTryBox } from "@/components/marketing/GuestTryBox";
 import { HolidayBanner } from "@/components/marketing/HolidayBanner";
+import type { HeroCopy } from "@/lib/hero";
+import { HeroArt } from "@/components/marketing/HeroArt";
 
-export interface HomeViewProps { signedIn: boolean; provider: ProviderInfo; isAdmin?: boolean; guestUsed?: number; freeLimit?: number; guestChat?: boolean; showReferral?: boolean; holiday?: boolean; showHolidayPrices?: boolean; models: PublicModel[] }
+export interface HomeViewProps { signedIn: boolean; provider: ProviderInfo; isAdmin?: boolean; guestUsed?: number; freeLimit?: number; guestChat?: boolean; showReferral?: boolean; holiday?: boolean; showHolidayPrices?: boolean; models: PublicModel[]; /** Optional hero option from lib/hero.ts; null/undefined keeps the current hero. */ hero?: HeroCopy | null }
 
 const sv = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 const INodes = () => <svg {...sv}><circle cx="12" cy="5" r="2" /><circle cx="6" cy="18" r="2" /><circle cx="18" cy="18" r="2" /><path d="M12 7v4M12 11l-5 5M12 11l5 5" /></svg>;
 const IChevR = () => <svg {...sv} width={16} height={16}><path d="M9 6l6 6-6 6" /></svg>;
 
-export function HomeView({ signedIn, provider, isAdmin = false, guestUsed = 0, freeLimit = 5, guestChat = true, showReferral = false, holiday = false, showHolidayPrices = false, models }: HomeViewProps) {
+export function HomeView({ signedIn, provider, isAdmin = false, guestUsed = 0, freeLimit = 5, guestChat = true, showReferral = false, holiday = false, showHolidayPrices = false, models, hero = null }: HomeViewProps) {
   const showTry = !signedIn && guestChat;
   const media = models.some((m) => m.modality === "image" || m.modality === "video");
   const plans = [
@@ -28,31 +30,54 @@ export function HomeView({ signedIn, provider, isAdmin = false, guestUsed = 0, f
   ];
   const lead = models.find((m) => m.default) ?? models[0];
   const rest = models.filter((m) => m.id !== lead?.id);
+  // Same CTA behaviour for every hero option: signed-in -> Open chat; guests -> the try box (or /chat).
+  const heroCtas = (
+    <div className="hero-ctas">
+      {signedIn ? (
+        <Link href="/chat" className="btn btn-primary btn-lg">Open chat</Link>
+      ) : showTry ? (
+        <a
+          href="#try"
+          className="btn btn-primary btn-lg"
+          onClick={(e) => {
+            const el = document.getElementById("try-text") as HTMLTextAreaElement | null;
+            if (el) { e.preventDefault(); document.getElementById("try")?.scrollIntoView({ block: "center", behavior: "smooth" }); el.focus({ preventScroll: true }); }
+          }}
+        >
+          {hero ? hero.cta : "Try it free — no signup"}
+        </a>
+      ) : (
+        <Link href="/chat" className="btn btn-primary btn-lg">{hero ? hero.cta : "Try it free — no signup"}</Link>
+      )}
+      <Link href="/pricing" className="btn btn-secondary btn-lg">See plans <IChevR /></Link>
+    </div>
+  );
   return (
     <>
       <main className="page-main">
-        <section className={`hero container${showTry ? " hero-try" : ""}`}>
-          <h1 className="display hero-title">Private AI. Fast answers.</h1>
-          <p className="hero-sub">No ads. No training on your chats. Try Citad3L V1 Fast right below with no signup, or sign in for Private mode in a verified secure enclave.</p>
-          <div className="hero-ctas">
-            {signedIn ? (
-              <Link href="/chat" className="btn btn-primary btn-lg">Open chat</Link>
-            ) : showTry ? (
-              <a
-                href="#try"
-                className="btn btn-primary btn-lg"
-                onClick={(e) => {
-                  const el = document.getElementById("try-text") as HTMLTextAreaElement | null;
-                  if (el) { e.preventDefault(); document.getElementById("try")?.scrollIntoView({ block: "center", behavior: "smooth" }); el.focus({ preventScroll: true }); }
-                }}
-              >
-                Try it free — no signup
-              </a>
-            ) : (
-              <Link href="/chat" className="btn btn-primary btn-lg">Try it free — no signup</Link>
-            )}
-            <Link href="/pricing" className="btn btn-secondary btn-lg">See plans <IChevR /></Link>
-          </div>
+        <section className={`hero container${showTry ? " hero-try" : ""}${hero ? ` hero-v hero-v-${hero.layout}` : ""}`} data-hero={hero ? hero.id : undefined}>
+          {hero ? (
+            <div className="hero-v-grid">
+              <div className="hero-v-copy">
+                <p className="hero-v-kicker">{hero.kicker}</p>
+                <h1 className="display hero-title">{hero.title}</h1>
+                <p className="hero-sub">{hero.sub}</p>
+                {hero.layout === "split" && hero.points?.length ? (
+                  <ul className="hero-v-points">
+                    {hero.points.map((p) => <li key={p}>{p}</li>)}
+                  </ul>
+                ) : null}
+                {heroCtas}
+              </div>
+              <HeroArt art={hero.art} layout={hero.layout} />
+            </div>
+          ) : (
+            <>
+              <h1 className="display hero-title">Private AI. Fast answers.</h1>
+              <p className="hero-sub">No ads. No training on your chats. Try Citad3L V1 Fast right below with no signup, or sign in for Private mode in a verified secure enclave.</p>
+              {heroCtas}
+            </>
+          )}
           {provider.mock && <div className="hero-note"><MockBadge provider={provider} /></div>}
           {showTry && <GuestTryBox freeLimit={freeLimit} initialUsed={guestUsed} mediaEnabled={media} />}
         </section>

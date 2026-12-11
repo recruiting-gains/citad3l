@@ -24,6 +24,9 @@ import { buildChatPdf } from "@/lib/pdf-export";
 import { isSlashImageCommand, looksLikeImageRequest } from "@/lib/image-intent";
 import { useTurnstile } from "@/components/TurnstileWidget";
 import { trackFunnelEvent } from "@/lib/events-client";
+import { LastFreeNudge, useLastFreeNudge } from "@/components/chat/LastFreeNudge";
+import { shouldShowLastFreeNudge } from "@/lib/guest-nudge";
+import { saveGuestChat } from "@/lib/guest-chat-client";
 
 const MAX_CHARS = 8000;
 const NEAR_CHARS = 7000;
@@ -135,6 +138,7 @@ export function ChatWorkspace({ initialConversationId = null, initialProjectId =
   const [banner, setBanner] = useState<Banner | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [softSaveDismissed, setSoftSaveDismissed] = useState(false);
+  const lastNudge = useLastFreeNudge();
   const [upgradeCard, setUpgradeCard] = useState<null | "pro" | "max">(null);
   const [upgradeBusy, setUpgradeBusy] = useState(false);
   const [input, setInput] = useState("");
@@ -1543,7 +1547,18 @@ export function ChatWorkspace({ initialConversationId = null, initialProjectId =
     </div>
   ) : null;
 
-  const showSoftSave = !signedIn && !limitHit && !softSaveDismissed && usage.used >= 2 && messages.some((m) => m.role === "assistant" && m.status === "complete");
+  // Guests only: "1 free message left" nudge once the reply to message 4 of 5 is done (server-reported remaining). It
+  // replaces the soft save bar while it shows and never blocks the composer. Signed-in users never see it.
+  const showLastNudge = shouldShowLastFreeNudge({ signedIn, remaining: usage.remaining, capped: limitHit, busy: streaming, dismissed: lastNudge.dismissed, preview: lastNudge.preview });
+  const lastNudgeEl = !signedIn && showLastNudge ? (
+    <LastFreeNudge
+      className="chat-soft-save"
+      idPrefix="chat-last"
+      onDismiss={() => { lastNudge.dismiss(); taRef.current?.focus({ preventScroll: true }); }}
+      beforeRedirect={() => saveGuestChat(msgsRef.current.filter((m) => m.role === "user" || m.status === "complete").map(({ role, content }) => ({ role, content })))}
+    />
+  ) : null;
+  const showSoftSave = !signedIn && !limitHit && !softSaveDismissed && !showLastNudge && usage.used >= 2 && messages.some((m) => m.role === "assistant" && m.status === "complete");
   const softSaveEl = showSoftSave ? (
     <div className="try-soft-save chat-soft-save" role="region" aria-label="Save your chat">
       <div className="try-soft-save-row">
@@ -1978,6 +1993,7 @@ export function ChatWorkspace({ initialConversationId = null, initialProjectId =
                 <div className="composer-dock-inner">
                   {bannerEl}
                   {upgradeCardEl}
+                  {lastNudgeEl}
                   {softSaveEl}
                   {computerPending && (
                     <div className="notice notice-warn" role="alertdialog" aria-label="Confirm @computer action" data-testid="computer-confirm" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Markdown } from "@/components/chat/Markdown";
 import { EmailCodeForm } from "@/components/auth/EmailCodeForm";
+import { LastFreeNudge, useLastFreeNudge } from "@/components/chat/LastFreeNudge";
+import { shouldShowLastFreeNudge } from "@/lib/guest-nudge";
 import { loadGuestChat, saveGuestChat, type GuestTurn } from "@/lib/guest-chat-client";
 import { isSlashImageCommand, looksLikeImageRequest } from "@/lib/image-intent";
 import { useTurnstile } from "@/components/TurnstileWidget";
@@ -40,6 +42,7 @@ export function GuestTryBox({ freeLimit, initialUsed, mediaEnabled = false }: Gu
   const [softSaveDismissed, setSoftSaveDismissed] = useState(false);
   const [softSaveOpen, setSoftSaveOpen] = useState(false);
   const [imageUpgradeOpen, setImageUpgradeOpen] = useState(false);
+  const lastNudge = useLastFreeNudge();
   const softShownLogged = useRef(false);
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -57,7 +60,10 @@ export function GuestTryBox({ freeLimit, initialUsed, mediaEnabled = false }: Gu
   }, [turns, busy]);
 
   const hasCompletedReply = turns.some((t) => t.role === "assistant" && t.status === "done");
-  const showSoftSave = !capped && !softSaveDismissed && used >= 2 && hasCompletedReply;
+  // "1 free message left" nudge: once the reply to the guest's next-to-last free message has finished (4 of 5, using the
+  // server-reported count). It replaces the soft save bar while it shows (one ask at a time) and never blocks the last send.
+  const showLastNudge = shouldShowLastFreeNudge({ signedIn: false, remaining: freeLimit - used, capped, busy, dismissed: lastNudge.dismissed, preview: lastNudge.preview });
+  const showSoftSave = !capped && !softSaveDismissed && !showLastNudge && used >= 2 && hasCompletedReply;
 
   useEffect(() => {
     if (showSoftSave && !softShownLogged.current) {
@@ -182,6 +188,13 @@ export function GuestTryBox({ freeLimit, initialUsed, mediaEnabled = false }: Gu
               )}
             </div>
           ))
+        )}
+        {showLastNudge && (
+          <LastFreeNudge
+            idPrefix="try-last"
+            onDismiss={() => { lastNudge.dismiss(); inputRef.current?.focus({ preventScroll: true }); }}
+            beforeRedirect={() => saveGuestChat(turns.filter((t) => t.status !== "error"))}
+          />
         )}
       </div>
 
