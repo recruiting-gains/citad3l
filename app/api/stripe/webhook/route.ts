@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { NextResponse } from "next/server";
 import { applyStripeEvent } from "@/lib/billing";
+import { alertForStripeEvent } from "@/lib/alerts";
 import { BodyTooLarge, readTextLimited } from "@/lib/http";
 import { webhookAcceptsEvent, stripeMode } from "@/lib/stripe";
 export const runtime = "nodejs";
@@ -34,6 +35,8 @@ export async function POST(req: Request) {
   }
   try {
     const result = await applyStripeEvent(event);
+    // Owner alert, best-effort: never throws and never changes the webhook response. Skips Stripe retries ("duplicate").
+    await alertForStripeEvent(event, result).catch(() => {});
     return NextResponse.json({ received: true, result });
   } catch {
     console.error("[stripe] handler failed for", event.type, event.id);
